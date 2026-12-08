@@ -2,27 +2,1234 @@
   "proyecto": {
     "estudiante": "Cristóbal Estay Pozo",
     "nn": "03",
+    "titulo": "Proyecto Integrador de Seguridad en Infraestructura Cloud y Redes",
+    "caso": "Plataforma segura de registro de clientes y mascotas — Clínica Veterinaria Huellitas del Elqui",
     "asignatura": "TI3062 Gestión de Seguridad de la Información",
+    "carrera": "Ingeniería en Informática",
     "docente": "Rodrigo Alejandro Ledezma Jaime",
     "sede": "La Serena",
     "urlSistema": "https://ti3062-03-cpp.pages.dev",
-    "urlRepo": "https://github.com/cristobal-estay/ti3062-03"
+    "urlRepo": "https://github.com/cristobal-estay/ti3062-03",
+    "urlApp": "",
+    "introduccion": "El presente documento técnico describe el diseño, la implementación, la validación y la evaluación de una solución segura en Cloud Computing para la Clínica Veterinaria Huellitas del Elqui, una clínica de La Serena que hoy registra a sus clientes, mascotas y atenciones en planillas locales, sin respaldo ni control de acceso. La solución migra el registro a una aplicación web desplegada en AWS Academy, con la base de datos aislada en una subred privada, controles de identidad, acceso, MFA, cifrado en reposo y auditoría aplicados a nivel de sistema operativo, y respaldos automatizados con restauración probada. Los controles se seleccionan y justifican con base en NIST SP 800-53 Rev. 5 y se evalúan frente a las estrategias de Gobierno TI. Todo el proyecto se gestiona en este sistema web, que reemplaza al informe tradicional y genera este documento desde los datos registrados.",
+    "alcance": "Incluye: análisis de la problemática y requerimientos; comparación de proveedores cloud con costos estimados; selección de controles NIST; implementación de una VPC propia (VPC-03, 10.3.0.0/16) con subred pública para web-03 y subred privada sin salida a Internet para bd-03; endurecimiento de ambas instancias Ubuntu Server (usuarios por rol, sudoers, SSH con llaves ED25519, MFA TOTP, UFW, LUKS y auditd); respaldo automatizado, restauración y snapshots; pruebas de validación P1 a P11; análisis CIA, riesgos residuales, Gobierno TI y acciones de mejora. No incluye alta disponibilidad multi-AZ, balanceadores ni servicios gestionados (RDS, IAM, CloudTrail, KMS), por las restricciones de AWS Academy y de presupuesto; estas brechas se registran como riesgos residuales y acciones de mejora.",
+    "conclusiones": "Pendiente: se completa al cierre del proyecto (tarea T15), una vez ejecutadas las pruebas de validación.",
+    "referencias": [
+      "National Institute of Standards and Technology. (2020). Security and Privacy Controls for Information Systems and Organizations (NIST SP 800-53 Rev. 5). https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "Gobierno de Chile. (2017). Política Nacional de Ciberseguridad 2017–2022. Ministerio del Interior y Seguridad Pública.",
+      "Gobierno de Chile. (2024). Ley N° 21.663, Ley Marco de Ciberseguridad. Biblioteca del Congreso Nacional.",
+      "Gobierno de Chile. (2024). Ley N° 21.719, que regula la protección y el tratamiento de los datos personales. Biblioteca del Congreso Nacional.",
+      "CSIRT de Gobierno de Chile. (2023). Guías y recomendaciones de seguridad para infraestructura y servicios tecnológicos. https://www.csirt.gob.cl",
+      "ISACA. (2018). COBIT 2019 Framework: Governance and Management Objectives.",
+      "Amazon Web Services. (2025). AWS Well-Architected Framework — Security Pillar. https://docs.aws.amazon.com/wellarchitected/",
+      "Amazon Web Services. AWS Pricing Calculator. https://calculator.aws",
+      "Microsoft. Azure Pricing Calculator. https://azure.microsoft.com/pricing/calculator/",
+      "Google Cloud. Google Cloud Pricing Calculator. https://cloud.google.com/products/calculator",
+      "Canonical. (2024). Ubuntu Server 24.04 LTS Documentation — Security. https://documentation.ubuntu.com/server/"
+    ]
   },
-  "hitos": [],
-  "tareas": [],
-  "problematica": { "contexto": "", "actores": [], "procesos": [], "necesidades": [], "caracteristicas": [], "dependencias": [], "limitaciones": [] },
-  "requerimientos": [],
-  "proveedores": [],
-  "seleccion": { "proveedor": "", "justificacion": "", "requerimientos": [] },
-  "componentes": [],
-  "controles": [],
-  "infraestructura": { "zona": "", "justificacionZona": "", "componentes": [], "reglasSG": [] },
-  "bitacora": [],
+  "hitos": [
+    {
+      "id": "H1",
+      "nombre": "Análisis y diseño de la solución",
+      "descripcion": "Problemática, requerimientos, comparación cloud, controles NIST y sistema de gestión.",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-10"
+    },
+    {
+      "id": "H2",
+      "nombre": "Implementación segura en AWS",
+      "descripcion": "Red, instancias, base de datos, aplicación del caso, endurecimiento y respaldo.",
+      "inicio": "2026-12-10",
+      "termino": "2026-12-16"
+    },
+    {
+      "id": "H3",
+      "nombre": "Validación, evaluación y cierre",
+      "descripcion": "Pruebas, hallazgos, análisis CIA, riesgos, Gobierno TI, mejoras, PDF y defensa.",
+      "inicio": "2026-12-17",
+      "termino": "2026-12-21"
+    }
+  ],
+  "tareas": [
+    {
+      "id": "T01",
+      "hito": "H1",
+      "nombre": "Crear repositorio GitHub ti3062-03 y publicar en Cloudflare Pages",
+      "rol": "Desarrollo",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-08",
+      "dependencia": "",
+      "estado": "Completada"
+    },
+    {
+      "id": "T02",
+      "hito": "H1",
+      "nombre": "Analizar problemática, actores y requerimientos RF/RNF",
+      "rol": "Desarrollo",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-09",
+      "dependencia": "T01",
+      "estado": "En curso"
+    },
+    {
+      "id": "T03",
+      "hito": "H1",
+      "nombre": "Comparar proveedores cloud y estimar costos con calculadoras oficiales",
+      "rol": "Administración",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-09",
+      "termino": "2026-12-09",
+      "dependencia": "T02",
+      "estado": "En curso"
+    },
+    {
+      "id": "T04",
+      "hito": "H1",
+      "nombre": "Seleccionar controles NIST SP 800-53 y vincularlos a los RNF",
+      "rol": "Auditoría",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-09",
+      "termino": "2026-12-10",
+      "dependencia": "T02",
+      "estado": "En curso"
+    },
+    {
+      "id": "T05",
+      "hito": "H1",
+      "nombre": "Desarrollar sistema web de gestión y generador de PDF",
+      "rol": "Desarrollo",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-10",
+      "dependencia": "T01",
+      "estado": "En curso"
+    },
+    {
+      "id": "T06",
+      "hito": "H2",
+      "nombre": "Crear VPC-03, subredes, IGW-03 y tablas de rutas",
+      "rol": "Administración",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-10",
+      "termino": "2026-12-10",
+      "dependencia": "T03",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T07",
+      "hito": "H2",
+      "nombre": "Configurar Security Groups y lanzar web-03 y bd-03",
+      "rol": "Administración",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-10",
+      "termino": "2026-12-11",
+      "dependencia": "T06",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T08",
+      "hito": "H2",
+      "nombre": "Instalar MariaDB, crear ti3062_03 y usuario app_03",
+      "rol": "Desarrollo",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-11",
+      "termino": "2026-12-12",
+      "dependencia": "T07",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T09",
+      "hito": "H2",
+      "nombre": "Desarrollar y desplegar la aplicación del caso en web-03",
+      "rol": "Desarrollo",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-12",
+      "termino": "2026-12-13",
+      "dependencia": "T08",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T10",
+      "hito": "H2",
+      "nombre": "Hardening: usuarios, grupos, sudoers, SSH y MFA TOTP",
+      "rol": "Administración",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-13",
+      "termino": "2026-12-14",
+      "dependencia": "T07",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T11",
+      "hito": "H2",
+      "nombre": "Firewall UFW, volumen LUKS y reglas auditd",
+      "rol": "Administración",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-14",
+      "termino": "2026-12-15",
+      "dependencia": "T10",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T12",
+      "hito": "H2",
+      "nombre": "Respaldo automatizado, restauración probada y snapshots",
+      "rol": "Administración",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-15",
+      "termino": "2026-12-16",
+      "dependencia": "T08, T11",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T13",
+      "hito": "H3",
+      "nombre": "Ejecutar pruebas P1–P11 y registrar hallazgos",
+      "rol": "Auditoría",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-17",
+      "termino": "2026-12-18",
+      "dependencia": "T09, T12",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T14",
+      "hito": "H3",
+      "nombre": "Análisis CIA, riesgos residuales, Gobierno TI y mejoras",
+      "rol": "Auditoría",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-18",
+      "termino": "2026-12-19",
+      "dependencia": "T13",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T15",
+      "hito": "H3",
+      "nombre": "Generar PDF final, exportar JSON y preparar la defensa",
+      "rol": "Desarrollo",
+      "responsable": "Cristóbal Estay Pozo",
+      "inicio": "2026-12-20",
+      "termino": "2026-12-21",
+      "dependencia": "T14",
+      "estado": "Pendiente"
+    }
+  ],
+  "problematica": {
+    "contexto": "La Clínica Veterinaria Huellitas del Elqui es una clínica de La Serena con dos médicos veterinarios y una recepcionista, que atiende en promedio 25 mascotas por día. Hoy registra a sus clientes, sus mascotas y las atenciones en planillas Excel guardadas en el computador de recepción, que se copian a pendrives y se envían por correo cuando un veterinario necesita consultarlas. No existe respaldo periódico, cualquier persona que use el computador puede abrir y modificar las planillas, y no queda registro de quién cambió qué. Las planillas contienen datos personales de los clientes (nombre, RUT, teléfono, correo y dirección), protegidos por la Ley 19.628 y la Ley 21.719. Una falla del disco, un ransomware o la pérdida de un pendrive provocaría la pérdida del historial o la filtración de datos personales, con interrupción de la atención y exposición legal y reputacional. La clínica necesita una solución en la nube que centralice el registro en una aplicación web disponible durante el horario de atención, con la base de datos aislada de Internet, acceso administrativo controlado y auditado, y respaldos cifrados con restauración comprobada.",
+    "procesos": [
+      "Registro de clientes (dueños) y de sus mascotas en recepción.",
+      "Consulta del listado de mascotas y de los datos de contacto del dueño por parte de los veterinarios.",
+      "Respaldo y recuperación de la información de la clínica.",
+      "Administración y mantenimiento de la plataforma tecnológica."
+    ],
+    "necesidades": [
+      "Disponibilidad del registro durante el horario de atención (lunes a sábado, 9:00 a 19:00).",
+      "Confidencialidad de los datos personales de los clientes.",
+      "Integridad del registro de clientes y mascotas (sin cambios no autorizados).",
+      "Respaldo automático y recuperación probada ante pérdida de datos.",
+      "Trazabilidad de las acciones administrativas sobre los servidores."
+    ],
+    "actores": [
+      {
+        "nombre": "Dirección de la clínica",
+        "descripcion": "Dueños del negocio y responsables del tratamiento de los datos personales; definen el presupuesto y aprueban la solución.",
+        "impacto": "Una pérdida o filtración de datos los expone a sanciones de la Ley 21.719 y a la pérdida de confianza de sus clientes."
+      },
+      {
+        "nombre": "Recepcionista",
+        "descripcion": "Registra clientes y mascotas en la aplicación web.",
+        "impacto": "Si la aplicación no está disponible, debe volver al registro manual y la atención se retrasa."
+      },
+      {
+        "nombre": "Médicos veterinarios",
+        "descripcion": "Consultan el listado de mascotas y los datos del dueño antes de cada atención.",
+        "impacto": "Sin datos íntegros y disponibles no pueden contactar al dueño ni identificar correctamente al paciente."
+      },
+      {
+        "nombre": "Clientes (titulares de los datos)",
+        "descripcion": "Dueños de las mascotas; entregan sus datos personales a la clínica.",
+        "impacto": "Una filtración afecta su privacidad y puede derivar en fraudes o suplantación."
+      },
+      {
+        "nombre": "Administrador TI (rol administración — admin-03)",
+        "descripcion": "Configura la infraestructura AWS, el endurecimiento de los servidores y los respaldos.",
+        "impacto": "Su cuenta es privilegiada: si se compromete, el atacante controla toda la plataforma; por eso requiere MFA."
+      },
+      {
+        "nombre": "Desarrollador (rol desarrollo — dev-03)",
+        "descripcion": "Desarrolla y despliega la aplicación web y gestiona el servicio web y la base de datos.",
+        "impacto": "Necesita permisos acotados para operar sin poder alterar la seguridad del sistema."
+      },
+      {
+        "nombre": "Auditor (rol auditoría — aud-03)",
+        "descripcion": "Revisa registros de auditoría y ejecuta las pruebas de validación.",
+        "impacto": "Requiere acceso de solo lectura a los registros para verificar el cumplimiento."
+      }
+    ],
+    "caracteristicas": [
+      {
+        "id": "C1",
+        "titulo": "Servicio web expuesto a Internet con datos personales",
+        "descripcion": "La aplicación debe ser accesible desde cualquier lugar por HTTP/HTTPS, pero maneja datos personales protegidos por ley.",
+        "decision": "Segmentación en VPC-03: solo web-03 en la subred pública 10.3.1.0/24, con sg-web-03 que abre únicamente 80/443 a Internet y SSH solo desde la IP de administración."
+      },
+      {
+        "id": "C2",
+        "titulo": "Base de datos crítica no expuesta a Internet",
+        "descripcion": "La base de datos contiene todo el registro de la clínica y no debe ser alcanzable desde el exterior ni tener salida a Internet.",
+        "decision": "bd-03 en la subred privada 10.3.2.0/24 sin IP pública y sin ruta a Internet; el puerto 3306 solo se permite desde sg-web-03 y el usuario de aplicación solo se conecta desde la IP privada de web-03."
+      },
+      {
+        "id": "C3",
+        "titulo": "Administración remota de servidores en la nube",
+        "descripcion": "Los servidores se administran por SSH desde fuera de la VPC, lo que es el principal vector de ataque administrativo.",
+        "decision": "SSH solo con llaves ED25519 por usuario, sin contraseñas ni root, MFA TOTP para el grupo administrador, AllowGroups, MaxAuthTries 3 y acceso a bd-03 únicamente a través del bastión web-03."
+      },
+      {
+        "id": "C4",
+        "titulo": "La pérdida de información es inaceptable",
+        "descripcion": "El historial de clientes y mascotas no puede perderse; la clínica tolera como máximo una hora de datos perdidos.",
+        "decision": "Respaldo automatizado cada hora con cron, almacenado en un volumen cifrado LUKS (/respaldos), restauración probada y snapshots de los volúmenes de ambas instancias."
+      },
+      {
+        "id": "C5",
+        "titulo": "Trazabilidad y roles separados exigidos por normativa",
+        "descripcion": "La normativa de datos personales y NIST exigen saber quién hizo qué y limitar los privilegios por función.",
+        "decision": "Tres grupos funcionales (g-admin-03, g-dev-03, g-aud-03) con sudoers por comando y auditd registrando uso de sudo, cambios en archivos críticos y accesos SSH."
+      }
+    ],
+    "dependencias": [
+      {
+        "nombre": "AWS Academy Learner Lab",
+        "descripcion": "Entorno donde se ejecutan VPC-03, web-03 y bd-03.",
+        "impacto": "Las sesiones duran 4 horas y detienen las instancias; la IP pública cambia en cada inicio, por lo que se usa una Elastic IP. El crédito limitado obliga a eliminar el NAT Gateway después de usarlo."
+      },
+      {
+        "nombre": "Base de datos MariaDB en bd-03",
+        "descripcion": "Almacena las tablas clientes y mascotas de ti3062_03.",
+        "impacto": "Si bd-03 falla, la aplicación no puede registrar ni listar; esto motiva el respaldo cada hora y los snapshots (RNF-06)."
+      },
+      {
+        "nombre": "Conectividad interna web-03 → bd-03 (TCP 3306)",
+        "descripcion": "La aplicación se conecta a la base de datos por la red privada de la VPC.",
+        "impacto": "Se controla con sg-bd-03 usando como origen sg-web-03 y con UFW en bd-03; un error en esta regla deja la aplicación sin datos."
+      },
+      {
+        "nombre": "Internet Gateway IGW-03",
+        "descripcion": "Da salida y entrada a Internet a la subred pública.",
+        "impacto": "Sin él la aplicación no es accesible; la subred privada no lo usa para mantener aislada la base de datos."
+      },
+      {
+        "nombre": "Amazon Time Sync Service (169.254.169.123)",
+        "descripcion": "Fuente de hora accesible desde la VPC sin Internet.",
+        "impacto": "El MFA TOTP depende de la hora exacta; bd-03, que no tiene Internet, sincroniza su reloj con este servicio."
+      },
+      {
+        "nombre": "Aplicación autenticadora en el celular del administrador",
+        "descripcion": "Genera los códigos TOTP del grupo administrador.",
+        "impacto": "Sin el celular no hay acceso administrativo; es un punto único de falla para la administración."
+      },
+      {
+        "nombre": "GitHub y Cloudflare Pages",
+        "descripcion": "Alojan el código y la publicación del sistema de gestión del proyecto.",
+        "impacto": "Separan la gestión del proyecto del servicio productivo en AWS (enfoque multicloud); una caída de Cloudflare no afecta la aplicación de la clínica."
+      }
+    ],
+    "limitaciones": [
+      {
+        "tipo": "Técnica",
+        "descripcion": "AWS Academy no permite administrar IAM, CloudTrail ni el cifrado de volúmenes EBS.",
+        "impacto": "Los controles de identidad, MFA, cifrado en reposo y auditoría se implementan a nivel de sistema operativo: usuarios Linux por rol, TOTP con PAM, volumen LUKS y auditd."
+      },
+      {
+        "tipo": "Técnica",
+        "descripcion": "AWS Academy solo permite las regiones us-east-1 y us-west-2.",
+        "impacto": "Los datos quedan fuera de Chile y con mayor latencia; se usa us-east-1 y se registra la transferencia internacional de datos como aspecto a considerar frente a la Ley 21.719."
+      },
+      {
+        "tipo": "Presupuesto",
+        "descripcion": "Crédito limitado del Learner Lab.",
+        "impacto": "La arquitectura usa una sola zona de disponibilidad, sin balanceador ni base de datos gestionada multi-AZ; la brecha se registra como riesgo residual RR-01 y mejora MJ-01."
+      },
+      {
+        "tipo": "Técnica",
+        "descripcion": "bd-03 no tiene salida a Internet en su estado final.",
+        "impacto": "La instalación de paquetes y parches requiere una ventana temporal con NAT Gateway, que se elimina al terminar; las actualizaciones futuras requieren repetir la ventana."
+      },
+      {
+        "tipo": "Operacional",
+        "descripcion": "El proyecto es individual: un mismo estudiante cumple los roles de administración, desarrollo y auditoría.",
+        "impacto": "No existe separación real de funciones (NIST AC-5); se modela con usuarios y grupos distintos y se registra como riesgo residual RR-06."
+      },
+      {
+        "tipo": "Normativa",
+        "descripcion": "Cumplimiento de NIST SP 800-53 Rev. 5, Ley 19.628 / 21.719 de datos personales y Ley 21.663 Marco de Ciberseguridad.",
+        "impacto": "Exige controles de acceso, registro de eventos, protección de datos en reposo y en tránsito, y respaldo, que definen los RNF del proyecto."
+      },
+      {
+        "tipo": "Externa",
+        "descripcion": "El subdominio ti3062-03.pages.dev ya estaba registrado por otra cuenta de Cloudflare.",
+        "impacto": "El sistema se publica en ti3062-03-cpp.pages.dev; se informó al docente y la URL oficial se indica en el README y en la portada."
+      }
+    ]
+  },
+  "requerimientos": [
+    {
+      "id": "RF-01",
+      "tipo": "RF",
+      "categoria": "Funcional",
+      "descripcion": "Registrar clientes (nombre, RUT, teléfono y correo) mediante un formulario web.",
+      "criterio": "Al enviar el formulario, el cliente queda almacenado en la tabla clientes de ti3062_03.",
+      "controles": "SI-10"
+    },
+    {
+      "id": "RF-02",
+      "tipo": "RF",
+      "categoria": "Funcional",
+      "descripcion": "Registrar mascotas (nombre, especie, raza y fecha de nacimiento) asociadas a un cliente existente.",
+      "criterio": "La mascota queda almacenada en la tabla mascotas con la clave foránea del cliente.",
+      "controles": "SI-10"
+    },
+    {
+      "id": "RF-03",
+      "tipo": "RF",
+      "categoria": "Funcional",
+      "descripcion": "Listar las mascotas junto con los datos de contacto de su dueño, consultando la base de datos.",
+      "criterio": "La vista muestra los registros obtenidos con un JOIN entre mascotas y clientes, sin datos fijos en el código.",
+      "controles": "AC-3"
+    },
+    {
+      "id": "RF-04",
+      "tipo": "RF",
+      "categoria": "Funcional",
+      "descripcion": "Validar los datos de entrada antes de insertarlos (campos obligatorios y formato).",
+      "criterio": "Los datos inválidos se rechazan con un mensaje y las consultas usan sentencias preparadas.",
+      "controles": "SI-10"
+    },
+    {
+      "id": "RF-05",
+      "tipo": "RF",
+      "categoria": "Funcional",
+      "descripcion": "Respaldar y restaurar la base de datos de la clínica.",
+      "criterio": "Existe un respaldo automático en /respaldos y una restauración probada que recupera los registros.",
+      "controles": "CP-9, CP-10"
+    },
+    {
+      "id": "RNF-01",
+      "tipo": "RNF",
+      "categoria": "Seguridad",
+      "descripcion": "El acceso administrativo SSH debe realizarse solo con llave ED25519 por usuario, con MFA TOTP para el grupo administrador, sin contraseñas y sin acceso como root.",
+      "criterio": "Los intentos con contraseña, como root o sin código TOTP son rechazados (P5, P6).",
+      "controles": "IA-2(1), IA-5(2), AC-17, AC-7, SC-10"
+    },
+    {
+      "id": "RNF-02",
+      "tipo": "RNF",
+      "categoria": "Seguridad",
+      "descripcion": "La base de datos no debe tener IP pública ni salida a Internet y solo debe aceptar conexiones desde web-03.",
+      "criterio": "bd-03 no es accesible desde el exterior, no puede salir a Internet y el puerto 3306 solo responde a web-03 (P2, P3, P4).",
+      "controles": "SC-7, AC-4"
+    },
+    {
+      "id": "RNF-03",
+      "tipo": "RNF",
+      "categoria": "Seguridad",
+      "descripcion": "Aplicar mínimo privilegio: usuario de base de datos exclusivo con SELECT e INSERT sobre ti3062_03, y sudo por comando para los usuarios no administradores.",
+      "criterio": "SHOW GRANTS no muestra ALL ni '%'; un comando no autorizado en sudo es denegado (P3, P7, P10).",
+      "controles": "AC-6"
+    },
+    {
+      "id": "RNF-04",
+      "tipo": "RNF",
+      "categoria": "Seguridad",
+      "descripcion": "Los respaldos de la base de datos deben almacenarse cifrados en reposo.",
+      "criterio": "Con el volumen LUKS cerrado, el contenido es ilegible (P8).",
+      "controles": "SC-28(1)"
+    },
+    {
+      "id": "RNF-05",
+      "tipo": "RNF",
+      "categoria": "Seguridad",
+      "descripcion": "Registrar el uso de sudo, los cambios en /etc/passwd, /etc/sudoers y sshd_config, y los accesos SSH.",
+      "criterio": "auditd registra los eventos y pueden consultarse con ausearch/aureport (P7).",
+      "controles": "AU-2 / AU-12"
+    },
+    {
+      "id": "RNF-06",
+      "tipo": "RNF",
+      "categoria": "Disponibilidad",
+      "descripcion": "Respaldo automático cada hora (mínimo diario) con RPO ≤ 1 hora y RTO ≤ 1 hora, restauración probada y snapshots de los volúmenes de ambas instancias.",
+      "criterio": "Existen respaldos con horas distintas, una restauración exitosa y snapshots completados (P9).",
+      "controles": "CP-9, CP-10"
+    },
+    {
+      "id": "RNF-07",
+      "tipo": "RNF",
+      "categoria": "Rendimiento",
+      "descripcion": "La vista de listado debe responder en menos de 2 segundos con la instancia t3.micro.",
+      "criterio": "El tiempo medido con curl (time_total) es menor a 2 s en 10 mediciones (P11).",
+      "controles": "CM-6"
+    },
+    {
+      "id": "RNF-08",
+      "tipo": "RNF",
+      "categoria": "Disponibilidad",
+      "descripcion": "El sistema de gestión del proyecto debe estar publicado en Cloudflare Pages y operativo hasta la defensa.",
+      "criterio": "La URL publicada responde HTTP 200 y carga los datos del repositorio.",
+      "controles": "SA-9"
+    }
+  ],
+  "proveedores": [
+    {
+      "nombre": "AWS (Amazon Web Services)",
+      "servicio": "Amazon EC2 (2 instancias t3.micro con Ubuntu Server 24.04) en una Amazon VPC propia con subred pública y privada, Internet Gateway, Security Groups, volúmenes EBS gp3, snapshots EBS y Elastic IP.",
+      "seguridad": "Security Groups con estado que permiten usar otro Security Group como origen, NACL, VPC aislada, cifrado EBS con KMS, IAM con MFA y CloudTrail (estos tres últimos no disponibles en AWS Academy). Certificaciones ISO 27001, SOC 2 y PCI DSS.",
+      "disponibilidad": "6 zonas de disponibilidad en us-east-1. SLA publicado de EC2: 99,5% por instancia y 99,99% con despliegue en varias zonas. Snapshots EBS almacenados a nivel regional.",
+      "costoMensual": "≈ USD 21 / mes (estimación preliminar: 2× t3.micro ≈ USD 15,2; 18 GB gp3 ≈ USD 1,4; IPv4 pública ≈ USD 3,7; snapshots ≈ USD 0,9)",
+      "fuente": "AWS Pricing Calculator (https://calculator.aws), región us-east-1, 730 h/mes. Reemplazar por el enlace de la estimación guardada.",
+      "beneficios": "Entorno institucional disponible (AWS Academy) sin costo para el estudiante; Security Groups por referencia ideales para aislar la BD; amplia documentación y Well-Architected Framework.",
+      "limitaciones": "En AWS Academy no se administra IAM, CloudTrail ni el cifrado EBS; solo us-east-1 y us-west-2; sesiones de 4 horas.",
+      "riesgos": "Datos alojados fuera de Chile (latencia y transferencia internacional); dependencia del crédito del laboratorio; sin auditoría de la consola por falta de CloudTrail."
+    },
+    {
+      "nombre": "Microsoft Azure",
+      "servicio": "Azure Virtual Machines (2× B1s con Ubuntu Server 24.04) en una Virtual Network con subredes, Network Security Groups, Managed Disks Standard SSD, snapshots e IP pública estática.",
+      "seguridad": "Network Security Groups y Application Security Groups, Microsoft Entra ID con MFA, Azure Disk Encryption, Azure Bastion y Microsoft Defender for Cloud. Certificaciones ISO 27001, SOC 2 y PCI DSS.",
+      "disponibilidad": "Zonas de disponibilidad en East US. SLA publicado de VM individual con disco SSD premium: 99,9%; 99,99% con zonas de disponibilidad.",
+      "costoMensual": "≈ USD 20 / mes (estimación preliminar: 2× B1s ≈ USD 15,2; discos Standard SSD ≈ USD 1,5; IP pública ≈ USD 3,7)",
+      "fuente": "Azure Pricing Calculator (https://azure.microsoft.com/pricing/calculator/), región East US, 730 h/mes. Reemplazar por el enlace de la estimación guardada.",
+      "beneficios": "Integración nativa de identidad con Entra ID y MFA; Azure Bastion evita exponer SSH.",
+      "limitaciones": "No hay entorno académico disponible en la asignatura; Azure Bastion y Defender tienen costo adicional relevante.",
+      "riesgos": "Curva de aprendizaje distinta a la trabajada en las unidades; costo variable de servicios de seguridad gestionados."
+    },
+    {
+      "nombre": "Google Cloud Platform",
+      "servicio": "Compute Engine (2× e2-micro con Ubuntu Server 24.04) en una VPC con subredes, reglas de firewall de VPC, Persistent Disk balanceado, snapshots e IP externa estática.",
+      "seguridad": "Reglas de firewall por etiquetas o cuentas de servicio, Cloud IAM con MFA, cifrado de discos por defecto, Identity-Aware Proxy para SSH y Cloud Audit Logs. Certificaciones ISO 27001, SOC 2 y PCI DSS.",
+      "disponibilidad": "Varias zonas por región; cuenta con región en Santiago de Chile (southamerica-west1). SLA publicado de instancia individual: 99,9%.",
+      "costoMensual": "≈ USD 18 / mes (estimación preliminar: 2× e2-micro ≈ USD 12,2; 18 GB de disco balanceado ≈ USD 1,8; IP externa ≈ USD 3,7)",
+      "fuente": "Google Cloud Pricing Calculator (https://cloud.google.com/products/calculator), región us-east1, 730 h/mes. Reemplazar por el enlace de la estimación guardada.",
+      "beneficios": "Región en Santiago (menor latencia y datos en Chile); cifrado de discos y auditoría activos por defecto.",
+      "limitaciones": "No hay entorno académico disponible en la asignatura; e2-micro tiene CPU compartida.",
+      "riesgos": "Implementación no evaluable en el entorno de la asignatura; diferencias en el modelo de firewall respecto de lo trabajado."
+    }
+  ],
+  "seleccion": {
+    "proveedor": "AWS (Amazon Web Services) — Amazon EC2 + Amazon VPC en us-east-1",
+    "requerimientos": "RNF-01, RNF-02, RNF-03, RNF-04, RNF-05, RNF-06, RNF-07",
+    "justificacion": "Se selecciona AWS porque cumple los requerimientos con la menor complejidad y es el entorno institucional disponible para implementar y validar la solución. RNF-02: la VPC propia con subred privada sin ruta a Internet y los Security Groups que usan sg-web-03 como origen del puerto 3306 permiten aislar la base de datos de forma precisa, sin depender de rangos de IP. RNF-06: los snapshots EBS se almacenan a nivel regional y pueden restaurarse en otra zona, lo que mitiga el uso de una sola zona; el respaldo con cron cumple el RPO de 1 hora. RNF-01, RNF-03, RNF-04 y RNF-05: como AWS Academy no permite IAM, CloudTrail ni cifrado EBS, estos controles se implementan en el sistema operativo (llaves ED25519, TOTP, sudoers, LUKS y auditd), lo que es viable en EC2 porque se tiene control total de la instancia. RNF-07: una instancia t3.micro es suficiente para el volumen de la clínica. Frente a Azure y GCP, cuyos costos estimados son similares, AWS es la única alternativa implementable y evaluable en la asignatura; GCP tiene la ventaja de una región en Santiago, que se registra como opción futura para reducir latencia y mantener los datos en Chile.",
+    "gobiernoTI": "La selección se alinea con la estrategia de Gobierno TI: gestión de identidad (cuentas individuales y MFA), políticas de acceso de mínimo privilegio, monitoreo con registros de auditoría y continuidad con respaldos y snapshots, siguiendo los objetivos APO13 (seguridad), DSS04 (continuidad) y DSS05 (servicios de seguridad) de COBIT 2019 y el pilar de seguridad del AWS Well-Architected Framework. La solución es multicloud: el servicio productivo de la clínica corre en AWS y el sistema de gestión del proyecto en Cloudflare Pages, conectado a GitHub, lo que separa la gestión de la operación y evita que una falla en un proveedor afecte al otro."
+  },
+  "componentes": [
+    {
+      "nombre": "Usuarios del sistema operativo (admin-03, dev-03, aud-03)",
+      "tipo": "Usuarios",
+      "controlAcceso": "Cuentas individuales con sufijo 03 en ambas instancias, llave ED25519 por usuario, contraseña local solo para sudo y usuario ubuntu bloqueado.",
+      "rolProtector": "Identificación única de cada persona y no repudio de sus acciones."
+    },
+    {
+      "nombre": "Grupos funcionales (g-admin-03, g-dev-03, g-aud-03)",
+      "tipo": "Roles",
+      "controlAcceso": "Reglas en /etc/sudoers.d/ con comandos específicos para desarrollo y auditoría; directorios /srv/areas por grupo con permisos 2770.",
+      "rolProtector": "Limita lo que puede hacer cada rol y evita el escalamiento de privilegios."
+    },
+    {
+      "nombre": "Endpoint SSH de web-03 (TCP 22)",
+      "tipo": "Endpoint",
+      "controlAcceso": "sg-web-03 y UFW solo desde la IP de administración; PermitRootLogin no, PasswordAuthentication no, AllowGroups, MaxAuthTries 3 y MFA TOTP para administradores.",
+      "rolProtector": "Reduce la superficie de ataque administrativa y protege contra fuerza bruta y robo de credenciales."
+    },
+    {
+      "nombre": "Endpoint SSH de bd-03 (TCP 22)",
+      "tipo": "Endpoint",
+      "controlAcceso": "Solo desde sg-web-03 (bastión) y UFW desde la IP privada de web-03; mismos parámetros de SSH y MFA.",
+      "rolProtector": "Impide la administración directa de la base de datos desde Internet."
+    },
+    {
+      "nombre": "Aplicación web (TCP 80/443)",
+      "tipo": "Endpoint",
+      "controlAcceso": "sg-web-03 permite solo 80/443 desde Internet; Apache con ServerTokens Prod, ServerSignature Off y sin listado de directorios.",
+      "rolProtector": "Expone únicamente el servicio necesario y reduce la información útil para un atacante."
+    },
+    {
+      "nombre": "Formulario de registro (endpoint POST de inserción)",
+      "tipo": "API",
+      "controlAcceso": "Validación de campos obligatorios y formato, sentencias preparadas PDO y escape de la salida con htmlspecialchars.",
+      "rolProtector": "Evita inyección SQL y XSS que podrían alterar o filtrar el registro."
+    },
+    {
+      "nombre": "Base de datos MariaDB ti3062_03 (TCP 3306)",
+      "tipo": "Base de datos",
+      "controlAcceso": "bind-address en la IP privada de bd-03; sg-bd-03 con origen sg-web-03; usuario app_03@IP privada de web-03 con solo SELECT e INSERT.",
+      "rolProtector": "Protege el activo más crítico: solo la aplicación puede leer e insertar, sin borrar ni modificar la estructura."
+    },
+    {
+      "nombre": "Volumen cifrado /respaldos (LUKS)",
+      "tipo": "Almacenamiento",
+      "controlAcceso": "Cifrado LUKS2; keyfile en /root con permisos 400 y passphrase de recuperación; directorio con permisos 700.",
+      "rolProtector": "Mantiene ilegibles los respaldos si el volumen o su snapshot son copiados."
+    },
+    {
+      "nombre": "Consola de AWS Academy",
+      "tipo": "Proveedor",
+      "controlAcceso": "Acceso con la cuenta institucional del Learner Lab; la gestión de IAM está restringida por el proveedor.",
+      "rolProtector": "Controla quién puede modificar la infraestructura (control heredado del proveedor)."
+    },
+    {
+      "nombre": "Repositorio GitHub y Cloudflare Pages",
+      "tipo": "Proveedor",
+      "controlAcceso": "Cuentas personales con autenticación de dos factores; el repositorio no contiene contraseñas, llaves ni secretos.",
+      "rolProtector": "Protege la integridad del sistema de gestión y evita la publicación de secretos."
+    }
+  ],
+  "controles": [
+    {
+      "codigo": "IA-2(1)",
+      "nombre": "Autenticación multifactor para cuentas privilegiadas",
+      "riesgo": "El robo de la llave privada del administrador permitiría tomar control total de los servidores.",
+      "punto": "sshd + PAM (libpam-google-authenticator) en web-03 y bd-03 para el grupo g-admin-03.",
+      "capa": "Identidad",
+      "requerimiento": "RNF-01",
+      "justificacion": "NIST SP 800-53 IA-2(1) exige MFA para el acceso a cuentas privilegiadas.",
+      "impacto": "El atacante necesitaría la llave privada y el código TOTP vigente del celular.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "IA-5(2)",
+      "nombre": "Autenticación basada en llave pública",
+      "riesgo": "Ataques de fuerza bruta o robo de contraseñas en SSH.",
+      "punto": "sshd_config: PasswordAuthentication no; llaves ED25519 por usuario en authorized_keys.",
+      "capa": "Identidad",
+      "requerimiento": "RNF-01",
+      "justificacion": "IA-5(2) establece el uso de autenticación con llave pública y la protección de la llave privada.",
+      "impacto": "Elimina el riesgo de contraseñas débiles en el acceso remoto.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "AC-17",
+      "nombre": "Acceso remoto",
+      "riesgo": "Acceso remoto no controlado (como root o con cualquier usuario del sistema).",
+      "punto": "PermitRootLogin no, AllowGroups g-admin-03 g-dev-03 g-aud-03 y acceso a bd-03 solo por el bastión web-03.",
+      "capa": "Identidad",
+      "requerimiento": "RNF-01",
+      "justificacion": "AC-17 exige definir y restringir los métodos de acceso remoto permitidos.",
+      "impacto": "Solo los tres usuarios autorizados pueden iniciar sesión remota.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "AC-7",
+      "nombre": "Intentos de inicio de sesión fallidos",
+      "riesgo": "Adivinación de credenciales mediante intentos repetidos.",
+      "punto": "sshd_config: MaxAuthTries 3; mejora propuesta con fail2ban (MJ-03).",
+      "capa": "Identidad",
+      "requerimiento": "RNF-01",
+      "justificacion": "AC-7 exige limitar los intentos consecutivos de autenticación fallidos.",
+      "impacto": "Corta la conexión tras 3 intentos y dificulta los ataques automatizados.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "SC-10",
+      "nombre": "Desconexión de red",
+      "riesgo": "Sesiones SSH abandonadas que podrían ser reutilizadas.",
+      "punto": "sshd_config: ClientAliveInterval 300, ClientAliveCountMax 2 y MaxSessions 3.",
+      "capa": "Red",
+      "requerimiento": "RNF-01",
+      "justificacion": "SC-10 exige terminar las conexiones al finalizar la sesión o tras un periodo de inactividad.",
+      "impacto": "Las sesiones sin respuesta se cierran en un máximo de 10 minutos.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "AC-6",
+      "nombre": "Mínimo privilegio",
+      "riesgo": "Abuso o escalamiento de privilegios por parte de usuarios o de la aplicación comprometida.",
+      "punto": "/etc/sudoers.d/ti3062-03 con comandos específicos; directorios /srv/areas; usuario app_03 con SELECT e INSERT solo sobre ti3062_03.",
+      "capa": "Identidad",
+      "requerimiento": "RNF-03",
+      "justificacion": "AC-6 exige otorgar solo los accesos necesarios para cada función.",
+      "impacto": "Un usuario o la aplicación comprometida no puede borrar datos ni administrar el sistema.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "SC-7",
+      "nombre": "Protección de perímetro (denegar por defecto, SC-7(5))",
+      "riesgo": "Exposición de la base de datos y de servicios innecesarios a Internet.",
+      "punto": "VPC-03 con subred privada sin ruta a Internet, sg-web-03 y sg-bd-03 con reglas mínimas, y UFW con política deny incoming en ambas instancias.",
+      "capa": "Red",
+      "requerimiento": "RNF-02",
+      "justificacion": "SC-7 y SC-7(5) exigen controlar las comunicaciones en el perímetro y denegar todo lo no autorizado explícitamente.",
+      "impacto": "Solo 80/443 son públicos; la base de datos no es alcanzable desde el exterior.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "AC-4",
+      "nombre": "Control del flujo de información",
+      "riesgo": "Flujos no autorizados hacia la base de datos o salida de datos hacia Internet.",
+      "punto": "sg-bd-03: 3306 y 22 solo con origen sg-web-03; rt-privada-03 solo con la ruta local.",
+      "capa": "Red",
+      "requerimiento": "RNF-02",
+      "justificacion": "AC-4 exige aplicar autorizaciones sobre el flujo de información entre sistemas.",
+      "impacto": "El único flujo permitido hacia la BD es el de la aplicación; la BD no puede enviar datos a Internet.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "SI-10",
+      "nombre": "Validación de la información de entrada",
+      "riesgo": "Inyección SQL o XSS a través del formulario de registro.",
+      "punto": "Aplicación PHP en web-03: validación de campos, sentencias preparadas PDO y htmlspecialchars.",
+      "capa": "Aplicación",
+      "requerimiento": "RF-04",
+      "justificacion": "SI-10 exige verificar la validez de las entradas de información.",
+      "impacto": "Las entradas maliciosas no pueden alterar las consultas ni ejecutar código en el navegador.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "SC-28(1)",
+      "nombre": "Protección criptográfica de la información en reposo",
+      "riesgo": "Lectura de los respaldos si se copia el volumen o su snapshot.",
+      "punto": "Volumen EBS adicional cifrado con LUKS2 y montado en /respaldos en bd-03 y web-03.",
+      "capa": "Proveedor",
+      "requerimiento": "RNF-04",
+      "justificacion": "SC-28(1) exige cifrar la información en reposo; actúa como control compensatorio del cifrado EBS no disponible en AWS Academy.",
+      "impacto": "Con el volumen cerrado, los respaldos son ilegibles.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "AU-2 / AU-12",
+      "nombre": "Registro y generación de eventos de auditoría",
+      "riesgo": "Acciones administrativas o cambios críticos sin trazabilidad.",
+      "punto": "auditd en ambas instancias con reglas sobre /usr/bin/sudo, /etc/passwd, /etc/sudoers, sshd_config y accesos SSH.",
+      "capa": "Identidad",
+      "requerimiento": "RNF-05",
+      "justificacion": "AU-2 define los eventos a registrar y AU-12 exige generarlos en los componentes del sistema.",
+      "impacto": "Permite identificar quién usó sudo o modificó archivos críticos y cuándo.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "CP-9",
+      "nombre": "Respaldo del sistema (con cifrado, CP-9(8))",
+      "riesgo": "Pérdida del registro por falla, error humano o ransomware.",
+      "punto": "Script /usr/local/sbin/respaldo-bd.sh ejecutado cada hora por cron en bd-03, guardando en /respaldos (LUKS) con retención de 7 días.",
+      "capa": "Aplicación",
+      "requerimiento": "RNF-06",
+      "justificacion": "CP-9 exige respaldos periódicos y CP-9(8) su protección criptográfica.",
+      "impacto": "Pérdida máxima de 1 hora de datos (RPO).",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "CP-10",
+      "nombre": "Recuperación y reconstitución del sistema",
+      "riesgo": "Imposibilidad de recuperar el servicio tras un incidente.",
+      "punto": "Restauración probada del respaldo y snapshots EBS de los volúmenes de web-03 y bd-03.",
+      "capa": "Proveedor",
+      "requerimiento": "RNF-06",
+      "justificacion": "CP-10 exige poder recuperar el sistema a un estado conocido después de una interrupción.",
+      "impacto": "Recuperación de la base de datos en menos de 1 hora (RTO) y de las instancias desde snapshots.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "CM-6",
+      "nombre": "Configuración segura y optimizada",
+      "riesgo": "Configuraciones por defecto que exponen información o degradan el rendimiento.",
+      "punto": "Apache (ServerTokens Prod, ServerSignature Off, Options -Indexes), índice en la clave foránea y servicios mínimos.",
+      "capa": "Aplicación",
+      "requerimiento": "RNF-07",
+      "justificacion": "CM-6 exige establecer y documentar parámetros de configuración seguros.",
+      "impacto": "Menos información expuesta y tiempos de respuesta bajo 2 segundos.",
+      "estado": "Planificado"
+    },
+    {
+      "codigo": "SA-9",
+      "nombre": "Servicios de sistemas externos (heredado, junto con PE-3)",
+      "riesgo": "Fallas de seguridad física o de la plataforma del proveedor.",
+      "punto": "Seguridad física de los centros de datos de AWS y Cloudflare (PE-3) y servicios gestionados bajo el modelo de responsabilidad compartida.",
+      "capa": "Proveedor",
+      "requerimiento": "RNF-08",
+      "justificacion": "SA-9 exige que los proveedores externos cumplan requisitos de seguridad; AWS y Cloudflare cuentan con certificaciones ISO 27001 y SOC 2.",
+      "impacto": "La seguridad física y de la plataforma queda a cargo de proveedores certificados.",
+      "estado": "Heredado"
+    }
+  ],
+  "infraestructura": {
+    "region": "us-east-1 (N. Virginia)",
+    "zona": "us-east-1a",
+    "justificacionZona": "Ambas subredes y ambas instancias se ubican en us-east-1a. Al estar en la misma zona, la comunicación entre web-03 y bd-03 tiene la menor latencia y no genera costos de transferencia entre zonas, lo que favorece el rendimiento exigido en RNF-07 con el crédito limitado del Learner Lab. AWS Academy solo permite us-east-1 y us-west-2; se elige us-east-1 por tener la mayor cantidad de zonas y servicios. Usar una sola zona es un punto único de falla (riesgo residual RR-01); se mitiga con snapshots EBS, que se almacenan a nivel regional y permiten recrear las instancias en otra zona, y se propone como mejora un despliegue en dos zonas (MJ-01).",
+    "topologia": [
+      {
+        "componente": "VPC",
+        "valor": "VPC-03 · 10.3.0.0/16 (creada por el estudiante, no la VPC por defecto)",
+        "proposito": "Red aislada del proyecto."
+      },
+      {
+        "componente": "Subred pública",
+        "valor": "10.3.1.0/24 · us-east-1a · tabla rt-publica-03 con 0.0.0.0/0 → IGW-03",
+        "proposito": "Publicación de la aplicación web."
+      },
+      {
+        "componente": "Subred privada",
+        "valor": "10.3.2.0/24 · us-east-1a · tabla propia rt-privada-03 solo con la ruta local · asignación automática de IP pública deshabilitada",
+        "proposito": "Alojamiento aislado de la base de datos."
+      },
+      {
+        "componente": "Internet Gateway",
+        "valor": "IGW-03 asociado a VPC-03",
+        "proposito": "Salida y entrada a Internet de la subred pública."
+      },
+      {
+        "componente": "Instancia web",
+        "valor": "web-03 · Ubuntu Server 24.04 LTS · t3.micro · subred pública · Elastic IP · volumen adicional de 1 GiB cifrado con LUKS",
+        "proposito": "Aplicación web de la clínica (Apache + PHP) y bastión SSH."
+      },
+      {
+        "componente": "Instancia base de datos",
+        "valor": "bd-03 · Ubuntu Server 24.04 LTS · t3.micro · subred privada · sin IP pública · MariaDB · volumen adicional de 1 GiB cifrado con LUKS",
+        "proposito": "Motor de base de datos ti3062_03 y respaldos cifrados."
+      }
+    ],
+    "reglasSG": [
+      {
+        "sg": "sg-web-03",
+        "puerto": "80",
+        "protocolo": "TCP",
+        "origen": "0.0.0.0/0",
+        "proposito": "Acceso HTTP público a la aplicación."
+      },
+      {
+        "sg": "sg-web-03",
+        "puerto": "443",
+        "protocolo": "TCP",
+        "origen": "0.0.0.0/0",
+        "proposito": "Acceso HTTPS público a la aplicación."
+      },
+      {
+        "sg": "sg-web-03",
+        "puerto": "22",
+        "protocolo": "TCP",
+        "origen": "IP de administración del estudiante /32",
+        "proposito": "Administración SSH solo desde la IP del administrador."
+      },
+      {
+        "sg": "sg-bd-03",
+        "puerto": "3306",
+        "protocolo": "TCP",
+        "origen": "sg-web-03",
+        "proposito": "Conexión de la aplicación a MariaDB solo desde la instancia web."
+      },
+      {
+        "sg": "sg-bd-03",
+        "puerto": "22",
+        "protocolo": "TCP",
+        "origen": "sg-web-03",
+        "proposito": "Administración SSH de bd-03 solo a través del bastión web-03."
+      }
+    ],
+    "disponibilidad": [
+      {
+        "accion": "Zona de disponibilidad justificada",
+        "detalle": "us-east-1a para ambas instancias (ver justificación).",
+        "estado": "Planificado"
+      },
+      {
+        "accion": "Respaldo automatizado de la base de datos",
+        "detalle": "cron cada hora (0 * * * *) ejecuta respaldo-bd.sh: mysqldump comprimido en /respaldos (LUKS), retención de 7 días. RPO ≤ 1 hora.",
+        "estado": "Planificado"
+      },
+      {
+        "accion": "Restauración probada",
+        "detalle": "Se eliminan registros desde la aplicación, se restaura el último respaldo y se verifica la recuperación en la vista de listado. RTO ≤ 1 hora.",
+        "estado": "Planificado"
+      },
+      {
+        "accion": "Snapshots de volúmenes",
+        "detalle": "Snapshots del volumen raíz y del volumen LUKS de web-03 y bd-03, almacenados a nivel regional.",
+        "estado": "Planificado"
+      },
+      {
+        "accion": "Elastic IP para web-03",
+        "detalle": "Mantiene la misma IP pública aunque el Learner Lab detenga e inicie las instancias.",
+        "estado": "Planificado"
+      }
+    ]
+  },
+  "bitacora": [
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Gestión",
+      "configuracion": "Creación del repositorio público ti3062-03 con README.md, data/proyecto-03.json e index.html.",
+      "comando": "github.com/new → Repository name: ti3062-03 · Public · Add README",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Desarrollo",
+      "tarea": "T01",
+      "control": "",
+      "justificacion": "Versiona el sistema de gestión y deja trazabilidad de cada cambio mediante commits.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Gestión",
+      "configuracion": "Publicación del sistema en Cloudflare Pages (proyecto ti3062-03, dominio asignado ti3062-03-cpp.pages.dev).",
+      "comando": "Cloudflare → Workers & Pages → Pages → Connect to Git → ti3062-03 · Framework: None · Build output: /",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Desarrollo",
+      "tarea": "T01",
+      "control": "SA-9",
+      "justificacion": "Publica el sistema para el docente con despliegue automático en cada commit.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Gestión",
+      "configuracion": "Corrección de la ubicación de index.html (de /data a la raíz del repositorio) tras error HTTP 404.",
+      "comando": "GitHub → data/index.html → Edit → renombrar ruta a index.html → Commit",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Desarrollo",
+      "tarea": "T01",
+      "control": "CM-6",
+      "justificacion": "Cloudflare Pages sirve index.html desde la raíz; corrige el hallazgo HZ-02.",
+      "evidencia": ""
+    }
+  ],
   "evidencias": [],
-  "pruebas": [],
-  "hallazgos": [],
-  "cia": [],
-  "riesgos": [],
-  "gobiernoTI": [],
-  "mejoras": []
+  "pruebas": [
+    {
+      "id": "P1",
+      "nombre": "Acceso a la aplicación desde Internet (80/443)",
+      "objetivo": "Verificar que la aplicación es accesible desde Internet y que inserta y lista datos desde la base de datos.",
+      "comando": "Navegador → http://<Elastic IP de web-03>/\nRegistrar un cliente y una mascota y abrir el listado.\ncurl -I http://<Elastic IP de web-03>/",
+      "esperado": "Aplicación operativa: inserta y lista datos (HTTP 200).",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "SC-7, AC-4",
+      "requerimiento": "RF-01, RF-02, RF-03",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P2",
+      "nombre": "Escaneo de puertos (nmap) a bd-03 desde el exterior",
+      "objetivo": "Comprobar que la base de datos no es alcanzable desde Internet.",
+      "comando": "Desde el PC del estudiante: nmap -Pn 10.3.2.<x>\nConsola EC2: bd-03 → Public IPv4 address: –",
+      "esperado": "Sin acceso; bd-03 sin IP pública.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "SC-7, AC-4",
+      "requerimiento": "RNF-02",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P3",
+      "nombre": "Conexión web → base de datos con el usuario de aplicación",
+      "objetivo": "Verificar que app_03 se conecta solo desde web-03 y con privilegios mínimos.",
+      "comando": "En web-03: mysql -h 10.3.2.<x> -u app_03 -p ti3062_03 -e \"SHOW GRANTS;\"\nEn bd-03: mysql -h 10.3.2.<x> -u app_03 -p   (debe fallar)",
+      "esperado": "Conexión exitosa solo desde web-03; GRANT SELECT, INSERT sin ALL ni '%'.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "AC-6, AC-4",
+      "requerimiento": "RNF-02, RNF-03",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P4",
+      "nombre": "Salida a Internet desde bd-03",
+      "objetivo": "Comprobar que bd-03 no tiene salida a Internet en el estado final.",
+      "comando": "En bd-03: ping -c 3 8.8.8.8\ncurl -m 5 -I https://example.com\nConsola VPC: rt-privada-03 → Routes (solo 10.3.0.0/16 local)",
+      "esperado": "Falla (100% de pérdida y timeout); tabla de rutas sin 0.0.0.0/0.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "SC-7, AC-4",
+      "requerimiento": "RNF-02",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P5",
+      "nombre": "SSH con contraseña o como root",
+      "objetivo": "Verificar que SSH no acepta contraseñas ni el usuario root.",
+      "comando": "ssh root@<Elastic IP>\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=password admin-03@<Elastic IP>",
+      "esperado": "Rechazado (Permission denied).",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "IA-5(2), AC-17",
+      "requerimiento": "RNF-01",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P6",
+      "nombre": "SSH administrativo sin código TOTP",
+      "objetivo": "Verificar que el grupo administrador requiere el segundo factor.",
+      "comando": "ssh admin-03@<Elastic IP>   (ingresar un código TOTP incorrecto)\nsudo grep -i 'verification\\|authentication failure' /var/log/auth.log | tail",
+      "esperado": "Rechazado; el intento queda en auth.log.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "IA-2(1)",
+      "requerimiento": "RNF-01",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P7",
+      "nombre": "Comando no autorizado en sudoers",
+      "objetivo": "Verificar el mínimo privilegio de sudo y su registro en auditd.",
+      "comando": "Como dev-03: sudo cat /etc/shadow\nComo admin-03: sudo ausearch -k uso_sudo -i | tail -20",
+      "esperado": "Denegado y registrado en auditd.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "AC-6, AU-2 / AU-12",
+      "requerimiento": "RNF-03, RNF-05",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P8",
+      "nombre": "Lectura del volumen LUKS cerrado",
+      "objetivo": "Comprobar que los respaldos son ilegibles con el volumen cerrado.",
+      "comando": "echo MARCADOR-03 | sudo tee /respaldos/prueba.txt\nsudo umount /respaldos && sudo cryptsetup close respaldos\nsudo grep -ac MARCADOR-03 /dev/nvme1n1\nsudo mount /dev/nvme1n1 /mnt",
+      "esperado": "Datos ilegibles: 0 coincidencias y el montaje falla (crypto_LUKS).",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "SC-28(1)",
+      "requerimiento": "RNF-04",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P9",
+      "nombre": "Restauración del respaldo",
+      "objetivo": "Comprobar que el respaldo permite recuperar los datos (RTO ≤ 1 h).",
+      "comando": "Eliminar registros de prueba en la BD\ngunzip -c /respaldos/ti3062_03_<fecha>.sql.gz | sudo mysql ti3062_03\nVerificar el listado en la aplicación",
+      "esperado": "Los registros eliminados se recuperan.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "CP-9, CP-10",
+      "requerimiento": "RNF-06, RF-05",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P10",
+      "nombre": "Permisos de directorios por área",
+      "objetivo": "Verificar que un rol no accede al directorio de otro.",
+      "comando": "Como dev-03: ls /srv/areas/admin",
+      "esperado": "Permission denied.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "AC-6",
+      "requerimiento": "RNF-03",
+      "evidencia": "",
+      "interpretacion": ""
+    },
+    {
+      "id": "P11",
+      "nombre": "Tiempo de respuesta del listado",
+      "objetivo": "Medir el rendimiento de la vista de listado.",
+      "comando": "for i in $(seq 10); do curl -o /dev/null -s -w '%{time_total}\\n' http://<Elastic IP>/listar.php; done",
+      "esperado": "Menos de 2 segundos en las 10 mediciones.",
+      "obtenido": "",
+      "estado": "Pendiente",
+      "control": "CM-6",
+      "requerimiento": "RNF-07",
+      "evidencia": "",
+      "interpretacion": ""
+    }
+  ],
+  "hallazgos": [
+    {
+      "id": "HZ-01",
+      "clase": "Desviación",
+      "descripcion": "El subdominio exigido ti3062-03.pages.dev ya estaba registrado por otra cuenta de Cloudflare; el sistema quedó publicado en ti3062-03-cpp.pages.dev.",
+      "requerimiento": "RNF-08",
+      "control": "SA-9",
+      "riesgo": "Confusión con un sitio ajeno al revisar la URL esperada.",
+      "impacto": "Medio: podría revisarse un sistema que no corresponde al estudiante.",
+      "correccion": "Se informó al docente, y la URL oficial quedó registrada en el README, en los datos del proyecto y en la portada del documento."
+    },
+    {
+      "id": "HZ-02",
+      "clase": "Falla",
+      "descripcion": "El archivo index.html se creó dentro de /data y el sitio publicado respondía HTTP 404.",
+      "requerimiento": "RNF-08",
+      "control": "CM-6",
+      "riesgo": "Sistema de gestión no disponible para el docente.",
+      "impacto": "Alto mientras duró: el sistema no era accesible.",
+      "correccion": "Se movió index.html a la raíz del repositorio y se verificó que el sitio responde correctamente."
+    }
+  ],
+  "cia": [
+    {
+      "dimension": "Confidencialidad",
+      "controles": "SC-28(1), AC-6, SC-7, IA-2(1), IA-5(2)",
+      "pruebas": "P2, P5, P6, P7, P8",
+      "analisis": "Los datos personales quedan protegidos en capas: la base de datos no es accesible desde Internet (SC-7), solo la aplicación puede leer los datos (AC-6), el acceso administrativo exige llave y TOTP (IA-2(1), IA-5(2)) y los respaldos están cifrados (SC-28(1)).",
+      "impacto": "Una falla expondría los datos personales de los clientes, con sanciones según la Ley 21.719 y pérdida de confianza en la clínica."
+    },
+    {
+      "dimension": "Integridad",
+      "controles": "AC-6, AC-4, SI-10, AU-2 / AU-12",
+      "pruebas": "P3, P7, P10",
+      "analisis": "El usuario de aplicación no puede modificar ni borrar registros (solo SELECT e INSERT), las entradas se validan con sentencias preparadas (SI-10) y auditd registra los cambios en archivos críticos y el uso de sudo (AU-12).",
+      "impacto": "Un registro alterado provocaría errores al contactar al dueño o al identificar a la mascota."
+    },
+    {
+      "dimension": "Disponibilidad",
+      "controles": "CP-9, CP-10, SC-7, CM-6",
+      "pruebas": "P1, P9, P11",
+      "analisis": "El respaldo cada hora y la restauración probada limitan la pérdida de datos a 1 hora; los snapshots permiten reconstruir las instancias; la configuración optimizada mantiene tiempos de respuesta bajo 2 s.",
+      "impacto": "Sin el registro disponible, la recepción vuelve al registro manual, se retrasa la atención y se pierden ingresos."
+    }
+  ],
+  "riesgos": [
+    {
+      "id": "RR-01",
+      "descripcion": "La solución opera en una sola zona de disponibilidad (us-east-1a).",
+      "probabilidad": "Baja",
+      "impacto": "Alto",
+      "nivel": "Medio",
+      "continuidad": "Una caída de la zona detiene la aplicación y la base de datos hasta recrear las instancias desde snapshots en otra zona (estimado de 1 a 2 horas).",
+      "tratamiento": "Mitigado parcialmente con snapshots regionales; mejora MJ-01."
+    },
+    {
+      "id": "RR-02",
+      "descripcion": "Los respaldos se almacenan en la misma instancia que la base de datos (bd-03).",
+      "probabilidad": "Media",
+      "impacto": "Alto",
+      "nivel": "Alto",
+      "continuidad": "Si bd-03 se pierde o se compromete, se pierden la base de datos y sus respaldos; solo quedarían los snapshots.",
+      "tratamiento": "Mejora MJ-02: copia de los respaldos fuera de la instancia."
+    },
+    {
+      "id": "RR-03",
+      "descripcion": "El keyfile de LUKS se guarda en el disco raíz para permitir el montaje automático.",
+      "probabilidad": "Baja",
+      "impacto": "Alto",
+      "nivel": "Medio",
+      "continuidad": "Quien obtenga el volumen raíz y el volumen cifrado (o sus snapshots) podría descifrar los respaldos.",
+      "tratamiento": "Aceptado por la restricción de AWS Academy (sin KMS); mejora MJ-05."
+    },
+    {
+      "id": "RR-04",
+      "descripcion": "No hay auditoría de la consola de AWS ni gestión de identidades IAM (restricción de AWS Academy).",
+      "probabilidad": "Media",
+      "impacto": "Medio",
+      "nivel": "Medio",
+      "continuidad": "Un cambio indebido en la consola (por ejemplo, abrir un Security Group) no quedaría registrado y podría exponer la base de datos.",
+      "tratamiento": "Mejora MJ-05: IAM con MFA y CloudTrail en una cuenta real."
+    },
+    {
+      "id": "RR-05",
+      "descripcion": "web-03 está expuesta a Internet y actúa como bastión hacia bd-03.",
+      "probabilidad": "Media",
+      "impacto": "Alto",
+      "nivel": "Alto",
+      "continuidad": "Si web-03 se compromete, el atacante podría intentar pivotar hacia bd-03 por los puertos 22 y 3306.",
+      "tratamiento": "Mitigado con MFA, mínimo privilegio y UFW; mejoras MJ-03 y MJ-04."
+    },
+    {
+      "id": "RR-06",
+      "descripcion": "Una sola persona cumple los roles de administración, desarrollo y auditoría.",
+      "probabilidad": "Alta",
+      "impacto": "Medio",
+      "nivel": "Medio",
+      "continuidad": "No hay separación de funciones (AC-5): un error o abuso no sería detectado por otra persona.",
+      "tratamiento": "Aceptado por ser un proyecto individual; se modela con usuarios y grupos separados."
+    }
+  ],
+  "gobiernoTI": [
+    {
+      "eje": "Identidad",
+      "implementado": "Cuentas individuales admin-03, dev-03 y aud-03 en ambas instancias, llaves ED25519 por usuario, MFA TOTP para administradores y usuario ubuntu bloqueado.",
+      "evidencia": "P5, P6",
+      "referencia": "COBIT 2019 DSS05.04 · NIST IA-2(1), IA-5(2)",
+      "brecha": "No existe un directorio centralizado de identidades (IAM o LDAP); las cuentas se gestionan en cada servidor."
+    },
+    {
+      "eje": "Acceso",
+      "implementado": "sudoers por comando, directorios por área, Security Groups y UFW con mínimo privilegio, y usuario de base de datos restringido a SELECT e INSERT.",
+      "evidencia": "P3, P7, P10",
+      "referencia": "COBIT 2019 APO13 / DSS05.04 · NIST AC-6, AC-17, SC-7",
+      "brecha": "La revisión periódica de accesos no está automatizada."
+    },
+    {
+      "eje": "Monitoreo",
+      "implementado": "auditd con reglas sobre sudo, /etc/passwd, /etc/sudoers, sshd_config y accesos SSH, consultables por el rol de auditoría.",
+      "evidencia": "P7",
+      "referencia": "COBIT 2019 DSS05.07 · NIST AU-2, AU-12, AU-6",
+      "brecha": "Los registros son locales, sin centralización ni alertas automáticas."
+    },
+    {
+      "eje": "Continuidad",
+      "implementado": "Zona de disponibilidad justificada, snapshots de los volúmenes, RPO y RTO definidos y Elastic IP.",
+      "evidencia": "P9",
+      "referencia": "COBIT 2019 DSS04 · NIST CP-10",
+      "brecha": "La solución depende de una sola zona de disponibilidad."
+    },
+    {
+      "eje": "Respaldo",
+      "implementado": "Respaldo automático cada hora en un volumen cifrado LUKS, retención de 7 días y restauración probada.",
+      "evidencia": "P8, P9",
+      "referencia": "COBIT 2019 DSS04.07 · NIST CP-9, CP-9(8)",
+      "brecha": "No existe una copia de los respaldos fuera de la instancia."
+    }
+  ],
+  "mejoras": [
+    {
+      "id": "MJ-01",
+      "accion": "Desplegar una segunda instancia web y una réplica de la base de datos en otra zona de disponibilidad, con un balanceador de carga.",
+      "control": "CP-7",
+      "eje": "Continuidad",
+      "prioridad": "Media",
+      "estado": "Propuesta",
+      "impacto": "Elimina el punto único de falla de la zona y mantiene el servicio ante la caída de us-east-1a."
+    },
+    {
+      "id": "MJ-02",
+      "accion": "Copiar automáticamente los respaldos a un almacenamiento externo a la instancia (Amazon S3 con versionado y bloqueo de objetos, en otra región).",
+      "control": "CP-6, CP-9",
+      "eje": "Respaldo",
+      "prioridad": "Alta",
+      "estado": "Propuesta",
+      "impacto": "Los respaldos sobreviven a la pérdida o compromiso de bd-03 y a un ransomware."
+    },
+    {
+      "id": "MJ-03",
+      "accion": "Instalar fail2ban en web-03 para bloquear temporalmente las IP con intentos fallidos de SSH.",
+      "control": "AC-7, SI-4",
+      "eje": "Acceso",
+      "prioridad": "Alta",
+      "estado": "Propuesta",
+      "impacto": "Bloquea automáticamente los ataques de fuerza bruta contra el bastión."
+    },
+    {
+      "id": "MJ-04",
+      "accion": "Centralizar los registros de auditd y auth.log en un servicio externo (CloudWatch Logs o rsyslog remoto) con alertas.",
+      "control": "AU-6, SI-4",
+      "eje": "Monitoreo",
+      "prioridad": "Media",
+      "estado": "Propuesta",
+      "impacto": "Los registros no pueden ser borrados por un atacante en el servidor y los eventos críticos generan alertas."
+    },
+    {
+      "id": "MJ-05",
+      "accion": "En una cuenta AWS real, habilitar IAM con MFA, CloudTrail y cifrado EBS con claves KMS.",
+      "control": "AC-2, AU-12, SC-28(1), SC-12",
+      "eje": "Identidad",
+      "prioridad": "Media",
+      "estado": "Propuesta",
+      "impacto": "Agrega auditoría de la consola, identidades centralizadas y gestión de claves fuera del servidor."
+    },
+    {
+      "id": "MJ-06",
+      "accion": "Publicar la aplicación con HTTPS usando un dominio y un certificado válido (Let's Encrypt).",
+      "control": "SC-8",
+      "eje": "Acceso",
+      "prioridad": "Alta",
+      "estado": "Propuesta",
+      "impacto": "Protege los datos personales en tránsito entre el navegador y el servidor."
+    }
+  ]
 }
