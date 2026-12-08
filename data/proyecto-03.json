@@ -10,7 +10,7 @@
     "sede": "La Serena",
     "urlSistema": "https://ti3062-03-cpp.pages.dev",
     "urlRepo": "https://github.com/cristobal-estay/ti3062-03",
-    "urlApp": "",
+    "urlApp": "http://44.195.226.182/",
     "introduccion": "El presente documento técnico describe el diseño, la implementación, la validación y la evaluación de una solución segura en Cloud Computing para la Clínica Veterinaria Huellitas del Elqui, una clínica de La Serena que hoy registra a sus clientes, mascotas y atenciones en planillas locales, sin respaldo ni control de acceso. La solución migra el registro a una aplicación web desplegada en AWS Academy, con la base de datos aislada en una subred privada, controles de identidad, acceso, MFA, cifrado en reposo y auditoría aplicados a nivel de sistema operativo, y respaldos automatizados con restauración probada. Los controles se seleccionan y justifican con base en NIST SP 800-53 Rev. 5 y se evalúan frente a las estrategias de Gobierno TI. Todo el proyecto se gestiona en este sistema web, que reemplaza al informe tradicional y genera este documento desde los datos registrados.",
     "alcance": "Incluye: análisis de la problemática y requerimientos; comparación de proveedores cloud con costos estimados; selección de controles NIST; implementación de una VPC propia (VPC-03, 10.3.0.0/16) con subred pública para web-03 y subred privada sin salida a Internet para bd-03; endurecimiento de ambas instancias Ubuntu Server (usuarios por rol, sudoers, SSH con llaves ED25519, MFA TOTP, UFW, LUKS y auditd); respaldo automatizado, restauración y snapshots; pruebas de validación P1 a P11; análisis CIA, riesgos residuales, Gobierno TI y acciones de mejora. No incluye alta disponibilidad multi-AZ, balanceadores ni servicios gestionados (RDS, IAM, CloudTrail, KMS), por las restricciones de AWS Academy y de presupuesto; estas brechas se registran como riesgos residuales y acciones de mejora.",
     "conclusiones": "Pendiente: se completa al cierre del proyecto (tarea T15), una vez ejecutadas las pruebas de validación.",
@@ -103,9 +103,9 @@
       "rol": "Desarrollo",
       "responsable": "Cristóbal Estay Pozo",
       "inicio": "2026-12-08",
-      "termino": "2026-12-10",
+      "termino": "2026-12-08",
       "dependencia": "T01",
-      "estado": "En curso"
+      "estado": "Completada"
     },
     {
       "id": "T06",
@@ -113,10 +113,10 @@
       "nombre": "Crear VPC-03, subredes, IGW-03 y tablas de rutas",
       "rol": "Administración",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-10",
-      "termino": "2026-12-10",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-08",
       "dependencia": "T03",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T07",
@@ -124,10 +124,10 @@
       "nombre": "Configurar Security Groups y lanzar web-03 y bd-03",
       "rol": "Administración",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-10",
-      "termino": "2026-12-11",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-08",
       "dependencia": "T06",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T08",
@@ -135,10 +135,10 @@
       "nombre": "Instalar MariaDB, crear ti3062_03 y usuario app_03",
       "rol": "Desarrollo",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-11",
+      "inicio": "2026-12-08",
       "termino": "2026-12-12",
       "dependencia": "T07",
-      "estado": "Pendiente"
+      "estado": "En curso"
     },
     {
       "id": "T09",
@@ -662,7 +662,7 @@
       "requerimiento": "RNF-02",
       "justificacion": "SC-7 y SC-7(5) exigen controlar las comunicaciones en el perímetro y denegar todo lo no autorizado explícitamente.",
       "impacto": "Solo 80/443 son públicos; la base de datos no es alcanzable desde el exterior.",
-      "estado": "Planificado"
+      "estado": "En implementación"
     },
     {
       "codigo": "AC-4",
@@ -673,7 +673,7 @@
       "requerimiento": "RNF-02",
       "justificacion": "AC-4 exige aplicar autorizaciones sobre el flujo de información entre sistemas.",
       "impacto": "El único flujo permitido hacia la BD es el de la aplicación; la BD no puede enviar datos a Internet.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "SI-10",
@@ -760,33 +760,43 @@
     "topologia": [
       {
         "componente": "VPC",
-        "valor": "VPC-03 · 10.3.0.0/16 (creada por el estudiante, no la VPC por defecto)",
+        "valor": "VPC-03 (vpc-0c89b45504154f141) · 10.3.0.0/16 · creada por el estudiante, Default VPC: No",
         "proposito": "Red aislada del proyecto."
       },
       {
         "componente": "Subred pública",
-        "valor": "10.3.1.0/24 · us-east-1a · tabla rt-publica-03 con 0.0.0.0/0 → IGW-03",
+        "valor": "subred-publica-03 (subnet-07315944e154c4aac) · 10.3.1.0/24 · us-east-1a · asignación automática de IPv4 pública habilitada · tabla rt-publica-03 con 0.0.0.0/0 → IGW-03",
         "proposito": "Publicación de la aplicación web."
       },
       {
         "componente": "Subred privada",
-        "valor": "10.3.2.0/24 · us-east-1a · tabla propia rt-privada-03 solo con la ruta local · asignación automática de IP pública deshabilitada",
+        "valor": "subred-privada-03 · 10.3.2.0/24 · us-east-1a · tabla propia rt-privada-03 solo con la ruta local 10.3.0.0/16 · sin IP pública",
         "proposito": "Alojamiento aislado de la base de datos."
       },
       {
         "componente": "Internet Gateway",
-        "valor": "IGW-03 asociado a VPC-03",
+        "valor": "IGW-03 (igw-05a2ccfae1f08d1a1) en estado Attached a VPC-03",
         "proposito": "Salida y entrada a Internet de la subred pública."
       },
       {
         "componente": "Instancia web",
-        "valor": "web-03 · Ubuntu Server 24.04 LTS · t3.micro · subred pública · Elastic IP · volumen adicional de 1 GiB cifrado con LUKS",
+        "valor": "web-03 (i-0d1c6f54c00bdbab8) · Ubuntu Server 24.04 LTS · t3.micro · IP privada 10.3.1.10 · Elastic IP 44.195.226.182 · volumen raíz 8 GiB gp3 + volumen de 1 GiB gp3 para LUKS · Apache, PHP, cliente MariaDB",
         "proposito": "Aplicación web de la clínica (Apache + PHP) y bastión SSH."
       },
       {
         "componente": "Instancia base de datos",
-        "valor": "bd-03 · Ubuntu Server 24.04 LTS · t3.micro · subred privada · sin IP pública · MariaDB · volumen adicional de 1 GiB cifrado con LUKS",
+        "valor": "bd-03 (i-02f8eda14e144421a) · Ubuntu Server 24.04 LTS · t3.micro · IP privada 10.3.2.10 · sin IP pública · MariaDB 10.11 · volumen raíz 8 GiB gp3 + volumen de 1 GiB gp3 para LUKS",
         "proposito": "Motor de base de datos ti3062_03 y respaldos cifrados."
+      },
+      {
+        "componente": "Security Groups",
+        "valor": "sg-web-03 (nombre técnico web-03-sg, sg-0e349651edecde356) y sg-bd-03 (nombre técnico bd-03-sg, sg-02d114df0ac544dda); AWS no permite nombres que comiencen con «sg-», por lo que el nombre exigido se asignó en la etiqueta Name (HZ-03)",
+        "proposito": "Firewall con estado de cada instancia."
+      },
+      {
+        "componente": "Par de claves",
+        "valor": "kp-03 · ED25519 · formato .pem, almacenado solo en el equipo del administrador",
+        "proposito": "Acceso SSH inicial con llave pública; las llaves por usuario se configuran en el hardening."
       }
     ],
     "reglasSG": [
@@ -808,7 +818,7 @@
         "sg": "sg-web-03",
         "puerto": "22",
         "protocolo": "TCP",
-        "origen": "IP de administración del estudiante /32",
+        "origen": "IP pública del administrador /32 (opción My IP)",
         "proposito": "Administración SSH solo desde la IP del administrador."
       },
       {
@@ -830,7 +840,7 @@
       {
         "accion": "Zona de disponibilidad justificada",
         "detalle": "us-east-1a para ambas instancias (ver justificación).",
-        "estado": "Planificado"
+        "estado": "Implementado"
       },
       {
         "accion": "Respaldo automatizado de la base de datos",
@@ -849,8 +859,8 @@
       },
       {
         "accion": "Elastic IP para web-03",
-        "detalle": "Mantiene la misma IP pública aunque el Learner Lab detenga e inicie las instancias.",
-        "estado": "Planificado"
+        "detalle": "Elastic IP 44.195.226.182 asociada a web-03: mantiene la misma IP pública aunque el Learner Lab detenga e inicie las instancias.",
+        "estado": "Implementado"
       }
     ]
   },
@@ -889,6 +899,162 @@
       "tarea": "T01",
       "control": "CM-6",
       "justificacion": "Cloudflare Pages sirve index.html desde la raíz; corrige el hallazgo HZ-02.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Red",
+      "configuracion": "Creación de VPC-03 con bloque 10.3.0.0/16 (no se usa la VPC por defecto).",
+      "comando": "VPC → Your VPCs → Create VPC → VPC only · Name: vpc-03 · IPv4 CIDR: 10.3.0.0/16",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T06",
+      "control": "SC-7",
+      "justificacion": "Aísla la red del proyecto y aplica el direccionamiento 10.NN.0.0/16 exigido.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Red",
+      "configuracion": "Creación de subred pública 10.3.1.0/24 y subred privada 10.3.2.0/24 en us-east-1a; asignación automática de IP pública solo en la subred pública.",
+      "comando": "VPC → Subnets → Create subnet (subred-publica-03, subred-privada-03) · Edit subnet settings → Enable auto-assign public IPv4 (solo pública)",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T06",
+      "control": "SC-7",
+      "justificacion": "Separa la capa web expuesta de la base de datos aislada.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Red",
+      "configuracion": "Creación de IGW-03 y asociación a VPC-03.",
+      "comando": "VPC → Internet gateways → Create (igw-03) → Attach to VPC → vpc-03",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T06",
+      "control": "SC-7",
+      "justificacion": "Entrega salida y entrada a Internet únicamente a la subred pública.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Red",
+      "configuracion": "Tablas de rutas: rt-publica-03 con 0.0.0.0/0 → IGW-03 asociada a la subred pública; rt-privada-03 solo con la ruta local asociada a la subred privada.",
+      "comando": "VPC → Route tables → Create (rt-publica-03, rt-privada-03) → Edit routes → Subnet associations",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T06",
+      "control": "AC-4",
+      "justificacion": "La subred privada no tiene ruta a Internet; bd-03 queda inalcanzable desde fuera.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Red",
+      "configuracion": "Security Groups: sg-web-03 (80 y 443 desde 0.0.0.0/0, 22 desde la IP del administrador /32) y sg-bd-03 (3306 y 22 solo desde sg-web-03).",
+      "comando": "VPC → Security groups → Create · nombres técnicos web-03-sg y bd-03-sg · etiqueta Name sg-web-03 / sg-bd-03",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T07",
+      "control": "AC-4",
+      "justificacion": "Mínima exposición: la base de datos solo acepta tráfico desde la instancia web.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Instancias",
+      "configuracion": "Creación del par de claves kp-03 (ED25519, .pem) y restricción de permisos del archivo en el equipo del administrador.",
+      "comando": "EC2 → Launch instance → Create new key pair · icacls kp-03.pem /inheritance:r /grant:r \"$($env:USERNAME):R\"",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T07",
+      "control": "IA-5(2)",
+      "justificacion": "Acceso SSH con llave pública moderna; la llave privada no se comparte.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Instancias",
+      "configuracion": "Lanzamiento de web-03 (subred pública, 10.3.1.10, sg-web-03) y bd-03 (subred privada, 10.3.2.10, sin IP pública, sg-bd-03), Ubuntu 24.04 t3.micro con volumen adicional de 1 GiB.",
+      "comando": "EC2 → Launch instances · Ubuntu Server 24.04 LTS · t3.micro · kp-03 · Primary IP fija · Add new volume 1 GiB gp3",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T07",
+      "control": "SC-7",
+      "justificacion": "Cada capa queda en su subred con IP privada fija y disco extra para el respaldo cifrado.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Disponibilidad",
+      "configuracion": "Asignación de la Elastic IP 44.195.226.182 a web-03.",
+      "comando": "EC2 → Elastic IPs → Allocate → Associate → web-03",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T07",
+      "control": "CP-10",
+      "justificacion": "La URL de la aplicación no cambia cuando el laboratorio detiene e inicia la instancia.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Instancias",
+      "configuracion": "NAT Gateway temporal nat-temp-03 (Zonal, subred pública) y ruta 0.0.0.0/0 en rt-privada-03 solo para instalar paquetes en bd-03.",
+      "comando": "VPC → NAT gateways → Create (Zonal, subred-publica-03, Public) · rt-privada-03 → Add route 0.0.0.0/0 → nat-temp-03",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T08",
+      "control": "SC-7",
+      "justificacion": "bd-03 necesita descargar MariaDB sin recibir una IP pública.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Instancias",
+      "configuracion": "Actualización e instalación de paquetes y cambio de hostname en web-03.",
+      "comando": "sudo hostnamectl set-hostname web-03 && sudo apt update && sudo apt -y upgrade && sudo apt -y install apache2 php libapache2-mod-php php-mysql mariadb-client ufw auditd cryptsetup libpam-google-authenticator",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T08",
+      "control": "CM-6",
+      "justificacion": "Sistema actualizado y herramientas necesarias para la aplicación y el hardening.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Base de datos",
+      "configuracion": "Actualización, instalación de MariaDB 10.11 y herramientas de hardening en bd-03 (acceso SSH a través del bastión web-03); MariaDB activo.",
+      "comando": "ssh -o ProxyCommand=\"ssh -W %h:%p ubuntu@44.195.226.182\" ubuntu@10.3.2.10 · sudo hostnamectl set-hostname bd-03 && sudo apt -y install mariadb-server ufw auditd cryptsetup libpam-google-authenticator · systemctl status mariadb",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T08",
+      "control": "AC-17",
+      "justificacion": "Motor de base de datos operativo, administrado solo a través del bastión.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Instancias",
+      "configuracion": "Conservación del hostname tras reinicios en bd-03.",
+      "comando": "echo \"preserve_hostname: true\" | sudo tee /etc/cloud/cloud.cfg.d/99-hostname.cfg",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T08",
+      "control": "CM-6",
+      "justificacion": "Evita que cloud-init restaure el nombre ip-10-3-2-10 y mantiene la identificación exigida.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Red",
+      "configuracion": "Eliminación de la ruta 0.0.0.0/0 de rt-privada-03, borrado de nat-temp-03 y liberación de sus Elastic IP; verificación de que bd-03 no tiene salida a Internet.",
+      "comando": "rt-privada-03 → Edit routes → Remove · NAT gateways → Delete · Elastic IPs → Release · en bd-03: curl -m 5 https://google.com → timed out",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T08",
+      "control": "SC-7",
+      "justificacion": "Devuelve la subred privada a su estado aislado final y evita costos del NAT.",
       "evidencia": ""
     }
   ],
@@ -1058,6 +1224,26 @@
       "riesgo": "Sistema de gestión no disponible para el docente.",
       "impacto": "Alto mientras duró: el sistema no era accesible.",
       "correccion": "Se movió index.html a la raíz del repositorio y se verificó que el sitio responde correctamente."
+    },
+    {
+      "id": "HZ-03",
+      "clase": "Desviación",
+      "descripcion": "AWS rechaza nombres de Security Group que comiencen con «sg-» (prefijo reservado para los identificadores), por lo que no se pudo usar sg-web-03 / sg-bd-03 como nombre técnico.",
+      "requerimiento": "RNF-02",
+      "control": "AC-4",
+      "riesgo": "Diferencia entre la nomenclatura exigida y la configuración real que dificulte la revisión.",
+      "impacto": "Bajo: las reglas no cambian, solo el nombre.",
+      "correccion": "Se usaron los nombres técnicos web-03-sg y bd-03-sg y la etiqueta Name sg-web-03 / sg-bd-03, que es la que muestra la consola; quedó registrado en la topología."
+    },
+    {
+      "id": "HZ-04",
+      "clase": "Falla",
+      "descripcion": "Al crear el NAT Gateway se asignó una Elastic IP adicional que quedó sin asociar (54.210.53.156).",
+      "requerimiento": "RNF-02",
+      "control": "CM-6",
+      "riesgo": "Consumo innecesario del crédito del Learner Lab, ya que una Elastic IP sin uso tiene costo.",
+      "impacto": "Bajo: costo por hora menor, detectado el mismo día.",
+      "correccion": "Se liberó la Elastic IP sobrante junto con la del NAT; solo permanece 44.195.226.182 asociada a web-03."
     }
   ],
   "cia": [
