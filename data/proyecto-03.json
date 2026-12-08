@@ -1,0 +1,28 @@
+{
+  "proyecto": {
+    "estudiante": "Cristóbal Estay Pozo",
+    "nn": "03",
+    "asignatura": "TI3062 Gestión de Seguridad de la Información",
+    "docente": "Rodrigo Alejandro Ledezma Jaime",
+    "sede": "La Serena",
+    "urlSistema": "https://ti3062-03.pages.dev",
+    "urlRepo": ""
+  },
+  "hitos": [],
+  "tareas": [],
+  "problematica": { "contexto": "", "actores": [], "procesos": [], "necesidades": [], "caracteristicas": [], "dependencias": [], "limitaciones": [] },
+  "requerimientos": [],
+  "proveedores": [],
+  "seleccion": { "proveedor": "", "justificacion": "", "requerimientos": [] },
+  "componentes": [],
+  "controles": [],
+  "infraestructura": { "zona": "", "justificacionZona": "", "componentes": [], "reglasSG": [] },
+  "bitacora": [],
+  "evidencias": [],
+  "pruebas": [],
+  "hallazgos": [],
+  "cia": [],
+  "riesgos": [],
+  "gobiernoTI": [],
+  "mejoras": []
+}
