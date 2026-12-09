@@ -13,7 +13,7 @@
     "urlApp": "http://44.195.226.182/",
     "introduccion": "El presente documento técnico describe el diseño, la implementación, la validación y la evaluación de una solución segura en Cloud Computing para la Clínica Veterinaria Huellitas del Elqui, una clínica de La Serena que hoy registra a sus clientes, mascotas y atenciones en planillas locales, sin respaldo ni control de acceso. La solución migra el registro a una aplicación web desplegada en AWS Academy, con la base de datos aislada en una subred privada, controles de identidad, acceso, MFA, cifrado en reposo y auditoría aplicados a nivel de sistema operativo, y respaldos automatizados con restauración probada. Los controles se seleccionan y justifican con base en NIST SP 800-53 Rev. 5 y se evalúan frente a las estrategias de Gobierno TI. Todo el proyecto se gestiona en este sistema web, que reemplaza al informe tradicional y genera este documento desde los datos registrados.",
     "alcance": "Incluye: análisis de la problemática y requerimientos; comparación de proveedores cloud con costos estimados; selección de controles NIST; implementación de una VPC propia (VPC-03, 10.3.0.0/16) con subred pública para web-03 y subred privada sin salida a Internet para bd-03; endurecimiento de ambas instancias Ubuntu Server (usuarios por rol, sudoers, SSH con llaves ED25519, MFA TOTP, UFW, LUKS y auditd); respaldo automatizado, restauración y snapshots; pruebas de validación P1 a P11; análisis CIA, riesgos residuales, Gobierno TI y acciones de mejora. No incluye alta disponibilidad multi-AZ, balanceadores ni servicios gestionados (RDS, IAM, CloudTrail, KMS), por las restricciones de AWS Academy y de presupuesto; estas brechas se registran como riesgos residuales y acciones de mejora.",
-    "conclusiones": "Pendiente: se completa al cierre del proyecto (tarea T15), una vez ejecutadas las pruebas de validación.",
+    "conclusiones": "La solución implementada cumple el objetivo de migrar el registro de clientes y mascotas de la Clínica Veterinaria Huellitas del Elqui a una plataforma cloud segura. La arquitectura en AWS separa la aplicación (web-03, subred pública) de la base de datos (bd-03, subred privada sin IP pública ni salida a Internet), y los Security Groups junto con UFW limitan el tráfico al mínimo necesario. Los 14 controles NIST SP 800-53 seleccionados quedaron implementados a nivel de sistema operativo, compensando las restricciones de AWS Academy (sin IAM, CloudTrail ni KMS): llaves ED25519 por usuario, MFA TOTP para administradores, sudoers por rol, cifrado LUKS2 de los respaldos, auditoría con auditd, validación de entradas en la aplicación y respaldos automáticos cada hora. Las 11 pruebas de validación fueron aprobadas: la base de datos no es alcanzable desde Internet, SSH rechaza root, contraseñas y códigos TOTP inválidos, el usuario de la aplicación no puede borrar datos, los respaldos son ilegibles con el volumen cerrado, la restauración tardó 0,092 s frente a un RTO de 1 hora y el listado responde en 0,31 s en promedio frente al límite de 2 s. Los hallazgos registrados (HZ-01 a HZ-08) se corrigieron o justificaron y aportaron aprendizajes, como la importancia de no exponer secretos en las evidencias y de verificar los volúmenes antes del cifrado. Persisten riesgos residuales relevantes —una sola zona de disponibilidad, respaldos en la misma instancia, keyfile de LUKS en el disco raíz y web-03 como bastión expuesto— que se abordan con las acciones de mejora MJ-01 a MJ-06, priorizando la copia externa de respaldos, fail2ban y HTTPS. En términos de Gobierno TI, la solución cubre los ejes de identidad, acceso, monitoreo, continuidad y respaldo alineados con COBIT 2019 y con la Ley 21.719 de protección de datos personales, y deja una base documentada y trazable, gestionada desde este sistema web, para su operación y mejora continua.",
     "referencias": [
       "National Institute of Standards and Technology. (2020). Security and Privacy Controls for Information Systems and Organizations (NIST SP 800-53 Rev. 5). https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
       "Gobierno de Chile. (2017). Política Nacional de Ciberseguridad 2017–2022. Ministerio del Interior y Seguridad Pública.",
@@ -193,7 +193,7 @@
       "inicio": "2026-12-09",
       "termino": "2026-12-09",
       "dependencia": "T09, T12",
-      "estado": "En curso"
+      "estado": "Completada"
     },
     {
       "id": "T14",
@@ -204,7 +204,7 @@
       "inicio": "2026-12-09",
       "termino": "2026-12-09",
       "dependencia": "T13",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T15",
@@ -215,7 +215,7 @@
       "inicio": "2026-12-09",
       "termino": "2026-12-09",
       "dependencia": "T14",
-      "estado": "Pendiente"
+      "estado": "En curso"
     }
   ],
   "problematica": {
@@ -844,7 +844,7 @@
       },
       {
         "accion": "Respaldo automatizado de la base de datos",
-        "detalle": "cron cada hora (0 * * * *) ejecuta respaldo-bd.sh: mysqldump comprimido en /respaldos (LUKS), retención de 7 días. RPO ≤ 1 hora. Primer respaldo generado: ti3062_03_2026-12-09_0101.sql.gz (/etc/cron.d/respaldo-bd).",
+        "detalle": "cron cada hora (0 * * * *) ejecuta respaldo-bd.sh: mysqldump comprimido en /respaldos (LUKS), retención de 7 días. RPO ≤ 1 hora. Primer respaldo generado: ti3062_03_2026-12-09_0101.sql.gz (/etc/cron.d/respaldo-bd). Verificado: cron ejecutó automáticamente el respaldo de las 04:00 UTC (ti3062_03_2026-12-09_0400.sql.gz, permisos 600); no hubo respaldos a las 02:00 y 03:00 porque las instancias estaban detenidas al expirar la sesión del Learner Lab (HZ-08).",
         "estado": "Implementado"
       },
       {
@@ -854,7 +854,7 @@
       },
       {
         "accion": "Snapshots de volúmenes",
-        "detalle": "Snapshots del volumen raíz y del volumen LUKS de web-03 y bd-03, almacenados a nivel regional. Creados desde la consola EC2 (Snapshots → Create snapshot → Instance): final-web-03 y final-bd-03, que incluyen el volumen raíz y el volumen LUKS de cada instancia.",
+        "detalle": "Snapshots del volumen raíz y del volumen LUKS de web-03 y bd-03, almacenados a nivel regional. Creados desde la consola EC2 (Snapshots → Create snapshot → Instance): final-web-03 y final-bd-03; cada uno genera dos snapshots EBS (el volumen raíz y el volumen LUKS de cada instancia). Se conservan además los snapshots antes-ssh-web-03 y antes-ssh-bd-03 tomados antes de modificar SSH.",
         "estado": "Implementado"
       },
       {
@@ -1212,6 +1212,18 @@
       "control": "CP-9",
       "justificacion": "Permite recrear las instancias completas, incluso en otra zona (mitiga RR-01).",
       "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Validación",
+      "configuracion": "Ejecución de las pruebas P1 a P11 desde el PC del administrador, web-03 y bd-03; todas aprobadas.",
+      "comando": "curl.exe -I · Test-NetConnection · ssh root@… · ssh web-03 (TOTP incorrecto) · mysql SHOW GRANTS / DELETE · cryptsetup close + grep · sudo como dev-03 · ausearch · ping/curl en bd-03 · curl time_total ×10",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Auditoría",
+      "tarea": "T13",
+      "control": "SC-7, AC-6, IA-2(1), SC-28(1), AU-12, CP-10, CM-6",
+      "justificacion": "Verifica de forma objetiva que los controles implementados funcionan.",
+      "evidencia": ""
     }
   ],
   "evidencias": [],
@@ -1222,38 +1234,38 @@
       "objetivo": "Verificar que la aplicación es accesible desde Internet y que inserta y lista datos desde la base de datos.",
       "comando": "Navegador → http://44.195.226.182/\nRegistrar un cliente y una mascota y abrir el listado.\ncurl -I http://44.195.226.182/",
       "esperado": "Aplicación operativa: inserta y lista datos (HTTP 200).",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "curl.exe -I http://44.195.226.182/ → HTTP/1.1 200 OK, cabecera «Server: Apache» sin versión; la aplicación registra clientes y mascotas y los muestra en el listado.",
+      "estado": "Aprobada",
       "control": "SC-7, AC-4",
       "requerimiento": "RF-01, RF-02, RF-03",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "La aplicación es accesible desde Internet por HTTP y opera contra la base de datos privada; además, ServerTokens Prod oculta la versión de Apache."
     },
     {
       "id": "P2",
       "nombre": "Escaneo de puertos (nmap) a bd-03 desde el exterior",
       "objetivo": "Comprobar que la base de datos no es alcanzable desde Internet.",
-      "comando": "Desde el PC del estudiante (sin ruta a la red privada): nmap -Pn -p 22,3306 10.3.2.10\nDesde Internet a la Elastic IP: nmap -Pn -p 3306 44.195.226.182\nConsola EC2: bd-03 → Public IPv4 address: –",
+      "comando": "Desde el PC del estudiante (PowerShell):\nTest-NetConnection 10.3.2.10 -Port 3306 -InformationLevel Detailed\nTest-NetConnection 44.195.226.182 -Port 3306\nConsola EC2: bd-03 → Public IPv4 address: –",
       "esperado": "Sin acceso; bd-03 sin IP pública.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "Test-NetConnection 10.3.2.10 -Port 3306 → TCP connect failed, TcpTestSucceeded: False; Test-NetConnection 44.195.226.182 -Port 3306 → False; bd-03 sin dirección IPv4 pública en la consola EC2.",
+      "estado": "Aprobada",
       "control": "SC-7, AC-4",
       "requerimiento": "RNF-02",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "La base de datos no es alcanzable desde Internet: no tiene IP pública, la subred privada no tiene ruta al IGW y el puerto 3306 no está publicado en la IP de web-03."
     },
     {
       "id": "P3",
       "nombre": "Conexión web → base de datos con el usuario de aplicación",
       "objetivo": "Verificar que app_03 se conecta solo desde web-03 y con privilegios mínimos.",
-      "comando": "En web-03: mysql -h 10.3.2.10 -u app_03 -p ti3062_03 -e \"SHOW GRANTS;\"\nEn web-03: mysql -h 10.3.2.10 -u app_03 -p ti3062_03 -e \"DELETE FROM mascotas;\"   (debe ser denegado)",
+      "comando": "En web-03: mysql -h 10.3.2.10 -u app_03 -p ti3062_03 -e \"SHOW GRANTS;\"\nEn web-03: mysql -h 10.3.2.10 -u app_03 -p ti3062_03 -e \"DELETE FROM mascotas;\"",
       "esperado": "Conexión exitosa solo desde web-03; GRANT SELECT, INSERT sin ALL ni '%'; DELETE denegado.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "SHOW GRANTS → GRANT USAGE ON *.* y GRANT SELECT, INSERT ON `ti3062_03`.* TO `app_03`@`10.3.1.10`; DELETE FROM mascotas → ERROR 1142 (42000): DELETE command denied to user 'app_03'@'10.3.1.10'.",
+      "estado": "Aprobada",
       "control": "AC-6, AC-4",
       "requerimiento": "RNF-02, RNF-03",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "El usuario de la aplicación se conecta solo desde web-03 y únicamente puede leer e insertar; no puede borrar ni modificar registros (mínimo privilegio)."
     },
     {
       "id": "P4",
@@ -1261,103 +1273,103 @@
       "objetivo": "Comprobar que bd-03 no tiene salida a Internet en el estado final.",
       "comando": "En bd-03: ping -c 3 8.8.8.8\ncurl -m 5 -I https://example.com\nConsola VPC: rt-privada-03 → Routes (solo 10.3.0.0/16 local)",
       "esperado": "Falla (100% de pérdida y timeout); tabla de rutas sin 0.0.0.0/0.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "ping -c 3 8.8.8.8 → 3 packets transmitted, 0 received, 100% packet loss; curl -m 5 -I https://example.com → (28) Connection timed out after 5001 ms; rt-privada-03 con una sola ruta 10.3.0.0/16 → local.",
+      "estado": "Aprobada",
       "control": "SC-7, AC-4",
       "requerimiento": "RNF-02",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "bd-03 no tiene salida a Internet: la subred privada no tiene ruta 0.0.0.0/0 y el NAT temporal fue eliminado."
     },
     {
       "id": "P5",
       "nombre": "SSH con contraseña o como root",
       "objetivo": "Verificar que SSH no acepta contraseñas ni el usuario root.",
-      "comando": "ssh root@44.195.226.182\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=password admin-03@44.195.226.182",
+      "comando": "ssh -i kp-03.pem root@44.195.226.182\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=password admin-03@44.195.226.182",
       "esperado": "Rechazado (Permission denied).",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "ssh -i kp-03.pem root@44.195.226.182 → Permission denied (publickey); ssh con PubkeyAuthentication=no y PreferredAuthentications=password admin-03@… → Permission denied (publickey), sin solicitar contraseña.",
+      "estado": "Aprobada",
       "control": "IA-5(2), AC-17",
       "requerimiento": "RNF-01",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "SSH no acepta el usuario root ni contraseñas: el servidor solo ofrece llave pública como primer método."
     },
     {
       "id": "P6",
       "nombre": "SSH administrativo sin código TOTP",
       "objetivo": "Verificar que el grupo administrador requiere el segundo factor.",
-      "comando": "ssh admin-03@44.195.226.182   (ingresar un código TOTP incorrecto)\nsudo grep -i 'verification\\|authentication failure' /var/log/auth.log | tail",
+      "comando": "ssh web-03   (3 códigos TOTP incorrectos)\nsudo grep -iE \"invalid verification|authentication failure|failed\" /var/log/auth.log | tail",
       "esperado": "Rechazado; el intento queda en auth.log.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "Con 3 códigos TOTP incorrectos: «Received disconnect … Too many authentication failures». auth.log registra «pam_google_authenticator: Invalid verification code for admin-03», «Failed keyboard-interactive/pam» y la desconexión [preauth]. Con el código correcto el acceso es exitoso.",
+      "estado": "Aprobada",
       "control": "IA-2(1)",
       "requerimiento": "RNF-01",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "El grupo administrador requiere llave + TOTP; los intentos fallidos se bloquean a los 3 (AC-7) y quedan registrados."
     },
     {
       "id": "P7",
       "nombre": "Comando no autorizado en sudoers",
       "objetivo": "Verificar el mínimo privilegio de sudo y su registro en auditd.",
-      "comando": "Como dev-03: sudo cat /etc/shadow\nComo admin-03: sudo ausearch -k uso_sudo -i | tail -20",
+      "comando": "ssh -i id_ed25519_dev-03 -o IdentitiesOnly=yes dev-03@44.195.226.182\nComo dev-03: sudo cat /etc/shadow\nComo admin-03: sudo ausearch -k uso_sudo -i | tail -20",
       "esperado": "Denegado y registrado en auditd.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "Como dev-03: sudo cat /etc/shadow → «Sorry, user dev-03 is not allowed to execute '/usr/bin/cat /etc/shadow' as root on web-03». ausearch -k uso_sudo registra el evento con auid=dev-03, comm=sudo, a1=cat a2=/etc/shadow (03:59:23 UTC).",
+      "estado": "Aprobada",
       "control": "AC-6, AU-2 / AU-12",
       "requerimiento": "RNF-03, RNF-05",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "sudoers aplica mínimo privilegio por rol y auditd deja trazabilidad del intento con el usuario real (auid)."
     },
     {
       "id": "P8",
       "nombre": "Lectura del volumen LUKS cerrado",
       "objetivo": "Comprobar que los respaldos son ilegibles con el volumen cerrado.",
-      "comando": "echo MARCADOR-03 | sudo tee /respaldos/prueba.txt\nsudo umount /respaldos && sudo cryptsetup close respaldos\nsudo grep -ac MARCADOR-03 /dev/nvme1n1\nsudo mount /dev/nvme1n1 /mnt",
+      "comando": "echo MARCADOR-03 | sudo tee /respaldos/prueba.txt\nsudo umount /respaldos && sudo cryptsetup close respaldos\nsudo grep -ac MARCADOR-03 /dev/nvme1n1\nsudo mount /dev/nvme1n1 /mnt\nsudo cryptsetup open /dev/nvme1n1 respaldos --key-file /root/luks-respaldos.key && sudo mount /respaldos",
       "esperado": "Datos ilegibles: 0 coincidencias y el montaje falla (crypto_LUKS).",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "Con el volumen cerrado: grep -ac MARCADOR-03 /dev/nvme1n1 → 0; mount /dev/nvme1n1 /mnt → unknown filesystem type 'crypto_LUKS'. Al reabrir con el keyfile, /respaldos vuelve a montarse (974M).",
+      "estado": "Aprobada",
       "control": "SC-28(1)",
       "requerimiento": "RNF-04",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "Sin la clave, el contenido del volumen de respaldos es ilegible: cifrado en reposo efectivo."
     },
     {
       "id": "P9",
       "nombre": "Restauración del respaldo",
       "objetivo": "Comprobar que el respaldo permite recuperar los datos (RTO ≤ 1 h).",
-      "comando": "Eliminar registros de prueba en la BD\ngunzip -c /respaldos/ti3062_03_<fecha>.sql.gz | sudo mysql ti3062_03\nVerificar el listado en la aplicación",
+      "comando": "sudo mysql ti3062_03 -e \"DELETE FROM mascotas;\"\ntime (zcat /respaldos/ti3062_03_2026-12-09_0101.sql.gz | sudo mysql ti3062_03)\nVerificar el listado en la aplicación",
       "esperado": "Los registros eliminados se recuperan.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "Se eliminaron las 2 mascotas (listado «Sin registros»); zcat ti3062_03_2026-12-09_0101.sql.gz | mysql ti3062_03 tardó real 0m0.092s; las 2 mascotas volvieron a aparecer en la aplicación.",
+      "estado": "Aprobada",
       "control": "CP-9, CP-10",
       "requerimiento": "RNF-06, RF-05",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "El respaldo automatizado es utilizable y el RTO medido (0,092 s de restauración) está muy por debajo del objetivo de 1 hora."
     },
     {
       "id": "P10",
       "nombre": "Permisos de directorios por área",
       "objetivo": "Verificar que un rol no accede al directorio de otro.",
-      "comando": "Como dev-03: ls /srv/areas/admin",
+      "comando": "Como dev-03: ls /srv/areas/admin\nls -ld /srv/areas/* && touch /srv/areas/dev/prueba-dev",
       "esperado": "Permission denied.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "Como dev-03: ls /srv/areas/admin → Permission denied; ls -ld muestra drwxrws--- root:g-admin-03 / g-aud-03 / g-dev-03; dev-03 sí puede crear archivos en /srv/areas/dev.",
+      "estado": "Aprobada",
       "control": "AC-6",
       "requerimiento": "RNF-03",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "Cada rol accede solo al directorio de su área (permisos 2770 por grupo)."
     },
     {
       "id": "P11",
       "nombre": "Tiempo de respuesta del listado",
       "objetivo": "Medir el rendimiento de la vista de listado.",
-      "comando": "for i in $(seq 10); do curl -o /dev/null -s -w '%{time_total}\\n' http://44.195.226.182/; done",
+      "comando": "Desde el PC (PowerShell): 1..10 | % { curl.exe -o NUL -s -w \"%{time_total}\\n\" http://44.195.226.182/ }",
       "esperado": "Menos de 2 segundos en las 10 mediciones.",
-      "obtenido": "",
-      "estado": "Pendiente",
+      "obtenido": "10 mediciones con curl desde Chile: 0,316; 0,288; 0,299; 0,312; 0,343; 0,295; 0,324; 0,294; 0,317; 0,296 s (promedio 0,308 s, máximo 0,343 s).",
+      "estado": "Aprobada",
       "control": "CM-6",
       "requerimiento": "RNF-07",
       "evidencia": "",
-      "interpretacion": ""
+      "interpretacion": "El listado responde muy por debajo de 2 s, incluso con la latencia Chile–us-east-1; en el servidor responde en milisegundos."
     }
   ],
   "hallazgos": [
@@ -1430,6 +1442,16 @@
       "riesgo": "Quien obtuviera la captura podría generar códigos TOTP válidos para admin-03.",
       "impacto": "Alto: anula el segundo factor del administrador.",
       "correccion": "Se eliminó la captura, se regeneró el secreto con google-authenticator y se verificó el acceso con el nuevo código; las evidencias no muestran secretos."
+    },
+    {
+      "id": "HZ-08",
+      "clase": "Comportamiento esperado",
+      "descripcion": "Al expirar la sesión del Learner Lab, AWS Academy revocó las credenciales (voc-cancel-cred) y detuvo las instancias; no se generaron los respaldos de las 02:00 y 03:00 UTC.",
+      "requerimiento": "RNF-06",
+      "control": "CP-9",
+      "riesgo": "En un entorno con interrupciones, el RPO real puede superar 1 hora.",
+      "impacto": "Bajo en el laboratorio; en producción las instancias no se detendrían.",
+      "correccion": "Al reiniciar el laboratorio, las instancias arrancaron con LUKS montado automáticamente y cron reanudó los respaldos (04:00 UTC). En producción se recomienda MJ-02 y monitoreo de la ejecución del respaldo."
     }
   ],
   "cia": [
