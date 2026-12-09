@@ -24,7 +24,9 @@ const EMPTY = () => ({
   infraestructura: { region: '', zona: '', justificacionZona: '', topologia: [], reglasSG: [], disponibilidad: [] },
   bitacora: [], evidencias: [], pruebas: [], hallazgos: [], cia: [], riesgos: [], gobiernoTI: [], mejoras: [],
   // Registros de la aplicación del caso, leídos desde bd-03 (MariaDB) a través de la API de web-03
-  clinica: { origen: '', generado: '', consultado: '', clientes: [], mascotas: [] }
+  clinica: { origen: '', generado: '', consultado: '', clientes: [], mascotas: [] },
+  // Estado en vivo de la infraestructura, leído de la API de EC2 por web-03 (rol del laboratorio)
+  aws: { generado: '', consultado: '', instancias: [], securityGroups: [], vpcs: [], subredes: [], tablasRutas: [], volumenes: [], snapshots: [] }
 });
 
 /* ---------- Opciones de las listas desplegables ---------- */
@@ -250,7 +252,7 @@ const MODULES = [
       { col: 'pruebas' }, { col: 'hallazgos' }, { col: 'cia' }, { col: 'riesgos' }, { col: 'gobiernoTI' }, { col: 'mejoras' }
     ]
   },
-  { id: 'clinica', label: 'Aplicación del caso (BD)', render: renderClinica },
+  { id: 'clinica', label: 'AWS en vivo (BD e infraestructura)', render: renderClinica },
   { id: 'documento', label: 'Documento y datos', render: renderDocumento }
 ];
 
@@ -735,7 +737,19 @@ async function pedirJSON(url) {
 }
 // Consulta la base de datos de la clínica. En el sitio publicado (HTTPS) usa la función de
 // Cloudflare /api/clinica; si se abre por HTTP (local), consulta directo la API de web-03.
+let AWS_ESTADO = '';
+async function syncAWS() {
+  try {
+    const r = await fetch('api/aws', { cache: 'no-store' });
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d) throw new Error((d && d.error) || 'HTTP ' + r.status);
+    if (d.error) throw new Error(d.error);
+    S.aws = Object.assign({ instancias: [], securityGroups: [], vpcs: [], subredes: [], tablasRutas: [], volumenes: [], snapshots: [] }, d, { consultado: new Date().toISOString() });
+    AWS_ESTADO = 'ok'; return true;
+  } catch (e) { AWS_ESTADO = 'Sin datos de AWS: ' + e.message; return false; }
+}
 async function syncClinica(silencioso) {
+  const awsOk = syncAWS();
   const urls = ['api/clinica'];
   const app = (S.proyecto.urlApp || '').trim();
   if (/^https?:\/\//.test(app)) urls.push(app.replace(/\/?$/, '/') + 'api.php'); // respaldo: consulta directa a web-03
@@ -746,11 +760,13 @@ async function syncClinica(silencioso) {
       S.clinica = { origen: d.origen || 'bd-03', generado: d.generado || '', consultado: new Date().toISOString(), clientes: d.clientes, mascotas: d.mascotas };
       await dbSet(S);
       CLINICA_ESTADO = 'ok';
+      const okA = await awsOk; await dbSet(S);
       if (current === 'clinica' || current === 'panel') render();
-      if (!silencioso) toast(`Datos de bd-03 actualizados: ${d.clientes.length} clientes · ${d.mascotas.length} mascotas`);
+      if (!silencioso) toast(`Actualizado: ${d.clientes.length} clientes · ${d.mascotas.length} mascotas` + (okA ? ` · ${S.aws.securityGroups.length} Security Groups · ${S.aws.instancias.length} instancias` : ' · AWS sin datos'));
       return true;
     } catch (e) { ultimo = e; }
   }
+  await awsOk; await dbSet(S);
   CLINICA_ESTADO = 'Sin conexión con web-03: ' + (ultimo ? ultimo.message : '');
   if (current === 'clinica') render();
   if (!silencioso) toast('No se pudo consultar bd-03 (¿laboratorio apagado?). Se usan los últimos datos obtenidos.');
@@ -767,12 +783,51 @@ function renderClinica() {
   return `<div class="card"><div class="card-head"><div><h2>Registros de la aplicación del caso</h2>
       <p class="hint">Datos leídos en vivo desde la base de datos <b>ti3062_03</b> de <b>bd-03</b> (MariaDB, subred privada) a través de la API de solo lectura de <b>web-03</b>
       (${esc(S.proyecto.urlApp || '')}api.php). Son los mismos registros que se ingresan en el formulario de la clínica y se incluyen en el informe PDF (sección 5.5).</p></div>
-      <button class="btn primary" data-act="sync">Actualizar desde bd-03</button></div>
+      <button class="btn primary" data-act="sync">Actualizar desde AWS</button></div>
     <p>${estado} <span class="hint">Última consulta: ${esc(cuando)}${k.origen ? ' · ' + esc(k.origen) : ''}</span></p></div>
     <div class="card"><h2>Clientes <span class="badge">${k.clientes.length}</span></h2>
       ${tab(['ID', 'Nombre', 'RUT', 'Teléfono', 'Correo'], k.clientes.map(c => [c.id, c.nombre, c.rut, c.telefono, c.correo]))}</div>
     <div class="card"><h2>Mascotas <span class="badge">${k.mascotas.length}</span></h2>
-      ${tab(['ID', 'Mascota', 'Especie', 'Raza', 'Nacimiento', 'Dueño', 'RUT dueño'], k.mascotas.map(m => [m.id, m.nombre, m.especie, m.raza, fmtDate(m.fecha_nacimiento), m.dueno, m.rut]))}</div>`;
+      ${tab(['ID', 'Mascota', 'Especie', 'Raza', 'Nacimiento', 'Dueño', 'RUT dueño'], k.mascotas.map(m => [m.id, m.nombre, m.especie, m.raza, fmtDate(m.fecha_nacimiento), m.dueno, m.rut]))}</div>
+    ${renderAWS(tab)}`;
+}
+function renderServidor(sv) {
+  if (!sv) return '';
+  if (sv.error) return `<div class="card"><h2>Configuración de web-03</h2><span class="badge bad">${esc(sv.error)}</span></div>`;
+  const pre = t => `<pre class="code" style="white-space:pre-wrap;background:#f3f5f8;padding:10px;border-radius:10px;font-size:12.5px;margin:6px 0 14px">${esc(t || '—')}</pre>`;
+  return `<div class="card"><h2>Configuración en vivo de ${esc(sv.hostname)}</h2>
+    <p class="hint">${esc(sv.sistema)} · kernel ${esc(sv.kernel)}</p>
+    <h3>SSH (sshd -T)</h3>${pre(Object.entries(sv.sshd || {}).map(([k, x]) => k + ' ' + x).join('\n'))}
+    <h3>Firewall UFW</h3>${pre(sv.ufw)}
+    <h3>Grupos y usuarios</h3>${pre((sv.grupos || []).map(g => `${g.grupo}: ${g.miembros}`).join('\n'))}
+    <h3>Sudoers (/etc/sudoers.d)</h3>${pre((sv.sudoers || []).map(x => `# ${x.archivo}\n` + x.reglas.join('\n')).join('\n'))}
+    <h3>Reglas de auditd</h3>${pre(sv.auditd)}
+    <h3>Volumen cifrado y respaldos</h3>${pre((sv.respaldos || '') + '\n\n' + (sv.luks || '') + '\n\n' + (sv.cron || []).join('\n'))}
+    <h3>Puertos en escucha</h3>${pre(sv.puertos)}</div>`;
+}
+function renderAWS(tab) {
+  const a = S.aws || {};
+  const sg = a.securityGroups || [];
+  const estado = AWS_ESTADO === 'ok' ? '<span class="badge ok">Conectado a la API de AWS</span>'
+    : AWS_ESTADO ? `<span class="badge bad">${esc(AWS_ESTADO)}</span>` : '<span class="badge">Consultando…</span>';
+  const gen = a.generado ? new Date(a.generado).toLocaleString('es-CL') : '—';
+  return `<div class="card"><h2>Infraestructura en AWS (en vivo)</h2>
+      <p class="hint">web-03 consulta la API de EC2 y su propia configuración cada 15 segundos con el rol del laboratorio (LabInstanceProfile, sin llaves guardadas) y el sistema lee ese inventario.
+      Cualquier cambio en la consola de AWS aparece aquí y en el PDF (sección 5.6). Las IP /32 de administración se muestran parcialmente ocultas.</p>
+      <p>${estado} <span class="hint">Inventario generado: ${esc(gen)}</span></p></div>
+    <div class="card"><h2>Instancias <span class="badge">${(a.instancias || []).length}</span></h2>
+      ${tab(['Nombre', 'ID', 'Estado', 'Tipo', 'Zona', 'IP privada', 'IP pública', 'Security Groups'], (a.instancias || []).map(i => [i.nombre, i.id, i.estado, i.tipo, i.zona, i.ipPrivada, i.ipPublica || '—', i.securityGroups]))}</div>
+    <div class="card"><h2>Security Groups <span class="badge">${sg.length}</span></h2>
+      ${tab(['Security Group', 'Descripción', 'VPC', 'Protocolo', 'Puerto', 'Origen'], sg.flatMap(g => (g.entrada.length ? g.entrada : [{ protocolo: '—', puerto: 'sin reglas de entrada', origen: '' }]).map(r => [`${g.nombre} (${g.id})`, g.descripcion, g.vpc, r.protocolo, r.puerto, r.origen])))}</div>
+    <div class="card"><h2>VPC y subredes</h2>
+      ${tab(['Tipo', 'Nombre', 'ID', 'CIDR', 'Zona', 'Detalle'], [...(a.vpcs || []).map(x => ['VPC', x.nombre, x.id, x.cidr, '', x.predeterminada ? 'VPC por defecto' : 'VPC propia']),
+        ...(a.subredes || []).map(x => ['Subred', x.nombre, x.id, x.cidr, x.zona, x.ipPublicaAuto ? 'IP pública automática: sí' : 'IP pública automática: no'])])}</div>
+    <div class="card"><h2>Tablas de rutas</h2>
+      ${tab(['Tabla', 'Subredes asociadas', 'Destino', 'Objetivo', 'Estado'], (a.tablasRutas || []).flatMap(t => t.rutas.map(r => [`${t.nombre || t.id}`, t.subredes, r.destino, r.objetivo, r.estado])))}</div>
+    ${renderServidor(a.servidor)}
+    <div class="card"><h2>Volúmenes y snapshots</h2>
+      ${tab(['Recurso', 'ID', 'Tamaño', 'Detalle', 'Estado'], [...(a.volumenes || []).map(v => ['Volumen', v.id, v.tamanoGB + ' GB', `${v.tipo} · ${v.cifrado ? 'cifrado' : 'sin cifrar'} · ${v.instancia || 'sin adjuntar'}`, v.estado]),
+        ...(a.snapshots || []).map(x => ['Snapshot', x.id, x.tamanoGB + ' GB', `${x.descripcion} · ${x.fecha}`, x.estado])])}</div>`;
 }
 
 async function reloadRepo() {

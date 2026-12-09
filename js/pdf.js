@@ -375,12 +375,40 @@
       p(K.consultado
         ? `Registros almacenados en la base de datos ${'ti3062_03'} de bd-03 (MariaDB, subred privada 10.3.2.0/24), obtenidos por el sistema a través de la API de solo lectura de web-03 (${v(P.urlApp)}api.php; consulta del ${kCuando}). Corresponden a los datos ingresados en el formulario de la aplicación y demuestran la relación entre las tablas clientes y mascotas (clave foránea cliente_id).`
         : 'Aún no se han consultado los registros de la aplicación del caso: la instancia web-03 no respondió al generar el documento.'),
-      h3(`Clientes (${K.clientes.length})`)
+      { unbreakable: true, stack: [h3(`Clientes (${K.clientes.length})`), tabla(['ID', 'Nombre', 'RUT', 'Teléfono', 'Correo'], K.clientes.map(x => [{ text: v(x.id), bold: true }, x.nombre, x.rut, x.telefono, x.correo]), [30, '*', 70, 82, '*'])] }
     ]));
-    c.push(tabla(['ID', 'Nombre', 'RUT', 'Teléfono', 'Correo'], K.clientes.map(x => [{ text: v(x.id), bold: true }, x.nombre, x.rut, x.telefono, x.correo]), [30, '*', 70, 82, '*']));
     c.push(h3(`Mascotas (${K.mascotas.length})`), tabla(['ID', 'Mascota', 'Especie', 'Raza', 'Nacimiento', 'Dueño (cliente_id)'],
       K.mascotas.map(x => [{ text: v(x.id), bold: true }, x.nombre, x.especie, x.raza, A.fmtDate(x.fecha_nacimiento), `${v(x.dueno)} (${v(x.cliente_id)})`]), [30, '*', 52, '*', 62, '*']));
-    c.push(...figuras('Implementación', '5.6 Evidencias de implementación'));
+    // 5.6 Estado actual de la infraestructura, leído en vivo de la API de AWS
+    const W = S.aws || {};
+    const wCuando = W.generado ? new Date(W.generado).toLocaleString('es-CL', { dateStyle: 'long', timeStyle: 'short' }) : '';
+    c.push(...conTitulo(h2('5.6 Estado actual de la infraestructura en AWS'), [
+      p(W.generado
+        ? `Inventario obtenido de la API de Amazon EC2 (región ${v(W.region)}) por web-03 con el rol del laboratorio (inventario del ${wCuando}). Refleja la configuración real de la cuenta al momento de generar el documento; las IP /32 de administración se muestran parcialmente ocultas.`
+        : 'No fue posible obtener el inventario en vivo de AWS al generar el documento (instancia web-03 apagada o sin rol asignado).'),
+      { unbreakable: true, stack: [h3('Instancias'), tabla(['Nombre', 'ID', 'Estado', 'Tipo', 'Zona', 'IP privada', 'IP pública'], (W.instancias || []).map(i => [{ text: v(i.nombre), bold: true }, i.id, i.estado, i.tipo, i.zona, i.ipPrivada, i.ipPublica || '—']), [50, '*', 44, 44, 52, 56, 66], 8)] }
+    ]));
+    c.push(h3('Security Groups y reglas de entrada'), tabla(['Security Group', 'VPC', 'Protocolo', 'Puerto', 'Origen'],
+      (W.securityGroups || []).flatMap(g => (g.entrada.length ? g.entrada : [{ protocolo: '—', puerto: 'sin reglas', origen: '' }]).map(r => [{ text: `${g.nombre}\n${g.id}`, bold: true }, g.vpc, r.protocolo, r.puerto, r.origen])), ['*', 96, 50, 50, '*'], 8));
+    c.push(h3('VPC y subredes'), tabla(['Tipo', 'Nombre', 'ID', 'CIDR', 'Zona / detalle'],
+      [...(W.vpcs || []).map(x => ['VPC', x.nombre, x.id, x.cidr, x.predeterminada ? 'VPC por defecto' : 'VPC propia']),
+        ...(W.subredes || []).map(x => ['Subred', x.nombre, x.id, x.cidr, `${x.zona} · IP pública automática: ${x.ipPublicaAuto ? 'sí' : 'no'}`])], [40, '*', '*', 70, '*'], 8));
+    c.push(h3('Tablas de rutas'), tabla(['Tabla', 'Subredes', 'Destino', 'Objetivo', 'Estado'],
+      (W.tablasRutas || []).flatMap(t => t.rutas.map(r => [t.nombre || t.id, t.subredes, r.destino, r.objetivo, r.estado])), ['*', '*', 70, '*', 44], 8));
+    c.push(h3('Volúmenes y snapshots'), tabla(['Recurso', 'ID', 'Tamaño', 'Detalle', 'Estado'],
+      [...(W.volumenes || []).map(x => ['Volumen', x.id, x.tamanoGB + ' GB', `${x.tipo} · ${x.cifrado ? 'cifrado' : 'sin cifrar'} · ${x.instancia || 'sin adjuntar'}`, x.estado]),
+        ...(W.snapshots || []).map(x => ['Snapshot', x.id, x.tamanoGB + ' GB', `${x.descripcion} · ${x.fecha}`, x.estado])], [48, '*', 40, '*', 50], 8));
+    const SV = W.servidor;
+    if (SV && !SV.error) {
+      c.push(...conTitulo(h3(`Configuración en vivo de ${v(SV.hostname)} (${v(SV.sistema)})`), [
+        { unbreakable: true, stack: [{ text: 'SSH (sshd -T)', bold: true, color: C.navy, margin: [0, 6, 0, 2] }, codigo(Object.entries(SV.sshd || {}).map(([k, x]) => k + ' ' + x).join('\n'))] }]));
+      c.push({ unbreakable: true, stack: [{ text: 'Firewall UFW', bold: true, color: C.navy, margin: [0, 6, 0, 2] }, codigo(SV.ufw)] });
+      c.push({ unbreakable: true, stack: [{ text: 'Grupos funcionales', bold: true, color: C.navy, margin: [0, 6, 0, 2] }, codigo((SV.grupos || []).map(g => `${g.grupo}: ${g.miembros}`).join('\n'))] });
+      c.push({ unbreakable: true, stack: [{ text: 'Sudoers (/etc/sudoers.d)', bold: true, color: C.navy, margin: [0, 6, 0, 2] }, codigo((SV.sudoers || []).map(x => `# ${x.archivo}\n` + x.reglas.join('\n')).join('\n'))] });
+      c.push({ unbreakable: true, stack: [{ text: 'Reglas de auditd', bold: true, color: C.navy, margin: [0, 6, 0, 2] }, codigo(SV.auditd)] });
+      c.push({ unbreakable: true, stack: [{ text: 'Volumen cifrado, respaldos y tareas programadas', bold: true, color: C.navy, margin: [0, 6, 0, 2] }, codigo([SV.respaldos, SV.luks, (SV.cron || []).join('\n')].filter(Boolean).join('\n\n'))] });
+    }
+    c.push(...figuras('Implementación', '5.7 Evidencias de implementación'));
 
     /* 6. Validación */
     c.push(h1('6. Validación'));
