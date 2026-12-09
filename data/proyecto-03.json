@@ -70,9 +70,9 @@
       "rol": "Desarrollo",
       "responsable": "Cristóbal Estay Pozo",
       "inicio": "2026-12-08",
-      "termino": "2026-12-09",
+      "termino": "2026-12-08",
       "dependencia": "T01",
-      "estado": "En curso"
+      "estado": "Completada"
     },
     {
       "id": "T03",
@@ -91,10 +91,10 @@
       "nombre": "Seleccionar controles NIST SP 800-53 y vincularlos a los RNF",
       "rol": "Auditoría",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-09",
-      "termino": "2026-12-10",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-08",
       "dependencia": "T02",
-      "estado": "En curso"
+      "estado": "Completada"
     },
     {
       "id": "T05",
@@ -136,9 +136,9 @@
       "rol": "Desarrollo",
       "responsable": "Cristóbal Estay Pozo",
       "inicio": "2026-12-08",
-      "termino": "2026-12-12",
+      "termino": "2026-12-08",
       "dependencia": "T07",
-      "estado": "En curso"
+      "estado": "Completada"
     },
     {
       "id": "T09",
@@ -146,10 +146,10 @@
       "nombre": "Desarrollar y desplegar la aplicación del caso en web-03",
       "rol": "Desarrollo",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-12",
-      "termino": "2026-12-13",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-08",
       "dependencia": "T08",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T10",
@@ -157,10 +157,10 @@
       "nombre": "Hardening: usuarios, grupos, sudoers, SSH y MFA TOTP",
       "rol": "Administración",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-13",
-      "termino": "2026-12-14",
+      "inicio": "2026-12-08",
+      "termino": "2026-12-09",
       "dependencia": "T07",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T11",
@@ -168,10 +168,10 @@
       "nombre": "Firewall UFW, volumen LUKS y reglas auditd",
       "rol": "Administración",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-14",
-      "termino": "2026-12-15",
+      "inicio": "2026-12-09",
+      "termino": "2026-12-09",
       "dependencia": "T10",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T12",
@@ -179,10 +179,10 @@
       "nombre": "Respaldo automatizado, restauración probada y snapshots",
       "rol": "Administración",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-15",
-      "termino": "2026-12-16",
+      "inicio": "2026-12-09",
+      "termino": "2026-12-09",
       "dependencia": "T08, T11",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T13",
@@ -190,10 +190,10 @@
       "nombre": "Ejecutar pruebas P1–P11 y registrar hallazgos",
       "rol": "Auditoría",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-17",
-      "termino": "2026-12-18",
+      "inicio": "2026-12-09",
+      "termino": "2026-12-09",
       "dependencia": "T09, T12",
-      "estado": "Pendiente"
+      "estado": "En curso"
     },
     {
       "id": "T14",
@@ -201,8 +201,8 @@
       "nombre": "Análisis CIA, riesgos residuales, Gobierno TI y mejoras",
       "rol": "Auditoría",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-18",
-      "termino": "2026-12-19",
+      "inicio": "2026-12-09",
+      "termino": "2026-12-09",
       "dependencia": "T13",
       "estado": "Pendiente"
     },
@@ -212,8 +212,8 @@
       "nombre": "Generar PDF final, exportar JSON y preparar la defensa",
       "rol": "Desarrollo",
       "responsable": "Cristóbal Estay Pozo",
-      "inicio": "2026-12-20",
-      "termino": "2026-12-21",
+      "inicio": "2026-12-09",
+      "termino": "2026-12-09",
       "dependencia": "T14",
       "estado": "Pendiente"
     }
@@ -596,7 +596,7 @@
       "requerimiento": "RNF-01",
       "justificacion": "NIST SP 800-53 IA-2(1) exige MFA para el acceso a cuentas privilegiadas.",
       "impacto": "El atacante necesitaría la llave privada y el código TOTP vigente del celular.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "IA-5(2)",
@@ -607,7 +607,7 @@
       "requerimiento": "RNF-01",
       "justificacion": "IA-5(2) establece el uso de autenticación con llave pública y la protección de la llave privada.",
       "impacto": "Elimina el riesgo de contraseñas débiles en el acceso remoto.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "AC-17",
@@ -618,7 +618,7 @@
       "requerimiento": "RNF-01",
       "justificacion": "AC-17 exige definir y restringir los métodos de acceso remoto permitidos.",
       "impacto": "Solo los tres usuarios autorizados pueden iniciar sesión remota.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "AC-7",
@@ -627,9 +627,9 @@
       "punto": "sshd_config: MaxAuthTries 3; mejora propuesta con fail2ban (MJ-03).",
       "capa": "Identidad",
       "requerimiento": "RNF-01",
-      "justificacion": "AC-7 exige limitar los intentos consecutivos de autenticación fallidos.",
+      "justificacion": "AC-7 exige limitar los intentos consecutivos de autenticación fallidos. Implementado con MaxAuthTries 3 en sshd, google-authenticator con límite de 3 intentos cada 30 s y regla UFW «limit 22/tcp» en web-03.",
       "impacto": "Corta la conexión tras 3 intentos y dificulta los ataques automatizados.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "SC-10",
@@ -640,7 +640,7 @@
       "requerimiento": "RNF-01",
       "justificacion": "SC-10 exige terminar las conexiones al finalizar la sesión o tras un periodo de inactividad.",
       "impacto": "Las sesiones sin respuesta se cierran en un máximo de 10 minutos.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "AC-6",
@@ -651,7 +651,7 @@
       "requerimiento": "RNF-03",
       "justificacion": "AC-6 exige otorgar solo los accesos necesarios para cada función.",
       "impacto": "Un usuario o la aplicación comprometida no puede borrar datos ni administrar el sistema.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "SC-7",
@@ -662,7 +662,7 @@
       "requerimiento": "RNF-02",
       "justificacion": "SC-7 y SC-7(5) exigen controlar las comunicaciones en el perímetro y denegar todo lo no autorizado explícitamente.",
       "impacto": "Solo 80/443 son públicos; la base de datos no es alcanzable desde el exterior.",
-      "estado": "En implementación"
+      "estado": "Implementado"
     },
     {
       "codigo": "AC-4",
@@ -684,7 +684,7 @@
       "requerimiento": "RF-04",
       "justificacion": "SI-10 exige verificar la validez de las entradas de información.",
       "impacto": "Las entradas maliciosas no pueden alterar las consultas ni ejecutar código en el navegador.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "SC-28(1)",
@@ -695,7 +695,7 @@
       "requerimiento": "RNF-04",
       "justificacion": "SC-28(1) exige cifrar la información en reposo; actúa como control compensatorio del cifrado EBS no disponible en AWS Academy.",
       "impacto": "Con el volumen cerrado, los respaldos son ilegibles.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "AU-2 / AU-12",
@@ -706,7 +706,7 @@
       "requerimiento": "RNF-05",
       "justificacion": "AU-2 define los eventos a registrar y AU-12 exige generarlos en los componentes del sistema.",
       "impacto": "Permite identificar quién usó sudo o modificó archivos críticos y cuándo.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "CP-9",
@@ -717,7 +717,7 @@
       "requerimiento": "RNF-06",
       "justificacion": "CP-9 exige respaldos periódicos y CP-9(8) su protección criptográfica.",
       "impacto": "Pérdida máxima de 1 hora de datos (RPO).",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "CP-10",
@@ -728,7 +728,7 @@
       "requerimiento": "RNF-06",
       "justificacion": "CP-10 exige poder recuperar el sistema a un estado conocido después de una interrupción.",
       "impacto": "Recuperación de la base de datos en menos de 1 hora (RTO) y de las instancias desde snapshots.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "CM-6",
@@ -739,7 +739,7 @@
       "requerimiento": "RNF-07",
       "justificacion": "CM-6 exige establecer y documentar parámetros de configuración seguros.",
       "impacto": "Menos información expuesta y tiempos de respuesta bajo 2 segundos.",
-      "estado": "Planificado"
+      "estado": "Implementado"
     },
     {
       "codigo": "SA-9",
@@ -780,12 +780,12 @@
       },
       {
         "componente": "Instancia web",
-        "valor": "web-03 (i-0d1c6f54c00bdbab8) · Ubuntu Server 24.04 LTS · t3.micro · IP privada 10.3.1.10 · Elastic IP 44.195.226.182 · volumen raíz 8 GiB gp3 + volumen de 1 GiB gp3 para LUKS · Apache, PHP, cliente MariaDB",
+        "valor": "web-03 (i-0d1c6f54c00bdbab8) · Ubuntu Server 24.04 LTS · t3.micro · IP privada 10.3.1.10 · Elastic IP 44.195.226.182 · volumen raíz 8 GiB gp3 + volumen luks-web-03 de 1 GiB gp3 (adjuntado después del lanzamiento como /dev/sdf → /dev/nvme1n1, HZ-05) cifrado con LUKS2 en /respaldos · Apache, PHP, cliente MariaDB",
         "proposito": "Aplicación web de la clínica (Apache + PHP) y bastión SSH."
       },
       {
         "componente": "Instancia base de datos",
-        "valor": "bd-03 (i-02f8eda14e144421a) · Ubuntu Server 24.04 LTS · t3.micro · IP privada 10.3.2.10 · sin IP pública · MariaDB 10.11 · volumen raíz 8 GiB gp3 + volumen de 1 GiB gp3 para LUKS",
+        "valor": "bd-03 (i-02f8eda14e144421a) · Ubuntu Server 24.04 LTS · t3.micro · IP privada 10.3.2.10 · sin IP pública · MariaDB 10.11 escuchando solo en 10.3.2.10:3306 · volumen raíz 8 GiB gp3 + volumen luks-bd-03 de 1 GiB gp3 (adjuntado después del lanzamiento, HZ-05) cifrado con LUKS2 en /respaldos",
         "proposito": "Motor de base de datos ti3062_03 y respaldos cifrados."
       },
       {
@@ -844,18 +844,18 @@
       },
       {
         "accion": "Respaldo automatizado de la base de datos",
-        "detalle": "cron cada hora (0 * * * *) ejecuta respaldo-bd.sh: mysqldump comprimido en /respaldos (LUKS), retención de 7 días. RPO ≤ 1 hora.",
-        "estado": "Planificado"
+        "detalle": "cron cada hora (0 * * * *) ejecuta respaldo-bd.sh: mysqldump comprimido en /respaldos (LUKS), retención de 7 días. RPO ≤ 1 hora. Primer respaldo generado: ti3062_03_2026-12-09_0101.sql.gz (/etc/cron.d/respaldo-bd).",
+        "estado": "Implementado"
       },
       {
         "accion": "Restauración probada",
-        "detalle": "Se eliminan registros desde la aplicación, se restaura el último respaldo y se verifica la recuperación en la vista de listado. RTO ≤ 1 hora.",
-        "estado": "Planificado"
+        "detalle": "Se eliminan registros desde la aplicación, se restaura el último respaldo y se verifica la recuperación en la vista de listado. RTO ≤ 1 hora. Prueba realizada el 2026-12-09: se eliminaron las 2 mascotas (listado «Sin registros») y se restauraron con zcat | mysql en 0,092 s (RTO medido muy inferior a 1 hora).",
+        "estado": "Implementado"
       },
       {
         "accion": "Snapshots de volúmenes",
-        "detalle": "Snapshots del volumen raíz y del volumen LUKS de web-03 y bd-03, almacenados a nivel regional.",
-        "estado": "Planificado"
+        "detalle": "Snapshots del volumen raíz y del volumen LUKS de web-03 y bd-03, almacenados a nivel regional. Creados desde la consola EC2 (Snapshots → Create snapshot → Instance): final-web-03 y final-bd-03, que incluyen el volumen raíz y el volumen LUKS de cada instancia.",
+        "estado": "Implementado"
       },
       {
         "accion": "Elastic IP para web-03",
@@ -1056,6 +1056,162 @@
       "control": "SC-7",
       "justificacion": "Devuelve la subred privada a su estado aislado final y evita costos del NAT.",
       "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Base de datos",
+      "configuracion": "En bd-03: mysql_secure_installation, bind-address 10.3.2.10, base ti3062_03 con tablas clientes y mascotas (FK fk_mascota_cliente) y usuario app_03 limitado a la IP de web-03 con SELECT, INSERT.",
+      "comando": "sudo mysql_secure_installation\nbind-address = 10.3.2.10 (50-server.cnf)\nCREATE USER 'app_03'@'10.3.1.10' IDENTIFIED BY '********';\nGRANT SELECT, INSERT ON ti3062_03.* TO 'app_03'@'10.3.1.10';",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Desarrollo",
+      "tarea": "T08",
+      "control": "AC-6, AC-4",
+      "justificacion": "Mínimo privilegio: la aplicación solo puede leer e insertar, y solo desde web-03.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Aplicación",
+      "configuracion": "Despliegue en web-03 de la aplicación PHP de la clínica (index.php): registro de clientes y mascotas con validación de RUT, consultas preparadas PDO, htmlspecialchars y listado con JOIN. Credenciales en /etc/app-03/db.ini (root:www-data 640).",
+      "comando": "sudo apt install apache2 php libapache2-mod-php php-mysql\nsudo nano /var/www/html/index.php\nsudo chown root:www-data /etc/app-03/db.ini && sudo chmod 640 /etc/app-03/db.ini",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Desarrollo",
+      "tarea": "T09",
+      "control": "SI-10",
+      "justificacion": "Previene inyección SQL y XSS y mantiene las credenciales fuera del directorio web.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Hardening",
+      "configuracion": "Endurecimiento de Apache y PHP: ServerTokens Prod, ServerSignature Off, Options -Indexes, expose_php Off y eliminación del index.html por defecto.",
+      "comando": "sudo a2enconf ti3062-03\nsudo sed -i \"s/^expose_php = On/expose_php = Off/\" /etc/php/8.3/apache2/php.ini\nsudo systemctl reload apache2",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T09",
+      "control": "CM-6",
+      "justificacion": "Reduce la información expuesta a un atacante (versiones y listados de directorios).",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Hardening",
+      "configuracion": "Usuarios admin-03, dev-03 y aud-03 en grupos g-admin-03, g-dev-03 y g-aud-03; directorios /srv/areas/{admin,dev,aud} con permisos 2770; sudoers por rol en /etc/sudoers.d/ti3062-03 (en ambas instancias).",
+      "comando": "sudo groupadd g-admin-03 (ídem dev/aud)\nsudo adduser --disabled-password --ingroup g-admin-03 admin-03\nsudo chmod 2770 /srv/areas/*\nsudo visudo -cf /etc/sudoers.d/ti3062-03",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T10",
+      "control": "AC-6",
+      "justificacion": "Separa funciones por rol: solo administración tiene sudo completo; desarrollo solo reinicia su servicio y auditoría solo consulta auditd.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-08",
+      "categoria": "Hardening",
+      "configuracion": "Llaves ED25519 individuales (id_ed25519_admin-03, dev-03, aud-03) instaladas en authorized_keys de cada usuario; ~/.ssh/config del PC con web-03 como bastión (ProxyCommand) hacia bd-03.",
+      "comando": "ssh-keygen -t ed25519 -f id_ed25519_admin-03\nsudo install -m 600 ... /home/admin-03/.ssh/authorized_keys\nHost bd-03 → ProxyCommand ssh -W %h:%p web-03",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T10",
+      "control": "IA-5(2), AC-17",
+      "justificacion": "Autenticación por llave pública individual y trazable por usuario.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Hardening",
+      "configuracion": "MFA TOTP con google-authenticator para admin-03 en ambas instancias; sshd_config endurecido: PermitRootLogin no, PasswordAuthentication no, MaxAuthTries 3, ClientAliveInterval 300, AllowGroups por rol y AuthenticationMethods publickey,keyboard-interactive para g-admin-03.",
+      "comando": "google-authenticator -t -d -f -r 3 -R 30 -w 3\nauth required pam_google_authenticator.so (/etc/pam.d/sshd)\nsudo sshd -t && sudo systemctl restart ssh",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T10",
+      "control": "IA-2(1), AC-17, AC-7, SC-10",
+      "justificacion": "El acceso administrativo exige llave + código TOTP; las sesiones inactivas se cierran a los 10 minutos.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Hardening",
+      "configuracion": "Reglas auditd persistentes (/etc/audit/rules.d/ti3062.rules) para uso de sudo, cambios de contraseñas, sudoers, sshd_config y accesos SSH; bloqueo del usuario ubuntu por defecto.",
+      "comando": "-w /usr/bin/sudo -p x -k uso_sudo\n-w /etc/shadow -p wa -k cambio_passwd\nsudo augenrules --load\nsudo usermod -L -e 1 -s /usr/sbin/nologin ubuntu",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T11",
+      "control": "AU-2 / AU-12, AC-6",
+      "justificacion": "Deja trazabilidad de las acciones privilegiadas y elimina la cuenta genérica compartida.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Red",
+      "configuracion": "UFW en ambas instancias: web-03 permite 80, 443 y 22 con limitación de tasa; bd-03 permite 3306 y 22 solo desde 10.3.1.10. Política por defecto deny incoming.",
+      "comando": "web-03: sudo ufw default deny incoming; sudo ufw allow 80,443/tcp; sudo ufw limit 22/tcp\nbd-03: sudo ufw allow from 10.3.1.10 to any port 3306,22 proto tcp\nsudo ufw enable",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T11",
+      "control": "SC-7, AC-4, AC-7",
+      "justificacion": "Segunda capa de filtrado a nivel de sistema operativo, además de los Security Groups.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Instancias",
+      "configuracion": "Creación y adjunción de los volúmenes luks-web-03 y luks-bd-03 (1 GiB gp3, us-east-1a) como /dev/sdf, omitidos en el lanzamiento (HZ-05).",
+      "comando": "EC2 → Volumes → Create volume (1 GiB, gp3, us-east-1a) → Attach volume → /dev/sdf\nlsblk → nvme1n1",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T11",
+      "control": "SC-28(1)",
+      "justificacion": "Disco dedicado a los respaldos cifrados, separado del volumen raíz.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Hardening",
+      "configuracion": "Cifrado LUKS2 de /dev/nvme1n1 en ambas instancias, ext4 montado en /respaldos (750), keyfile /root/luks-respaldos.key (400) en /etc/crypttab y montaje en /etc/fstab con nofail; reinicio de prueba con montaje automático correcto.",
+      "comando": "sudo cryptsetup luksFormat --type luks2 /dev/nvme1n1\nsudo cryptsetup luksAddKey /dev/nvme1n1 /root/luks-respaldos.key\nrespaldos UUID=... /root/luks-respaldos.key luks,nofail\nsudo reboot → df -h /respaldos",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T11",
+      "control": "SC-28(1)",
+      "justificacion": "Los respaldos quedan cifrados en reposo; el keyfile permite el montaje desatendido (riesgo residual RR-03).",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Disponibilidad",
+      "configuracion": "Script /usr/local/sbin/respaldo-bd.sh (mysqldump --single-transaction comprimido, permisos 600, retención 7 días, registro en syslog) programado cada hora en /etc/cron.d/respaldo-bd.",
+      "comando": "0 * * * * root /usr/local/sbin/respaldo-bd.sh\nsudo /usr/local/sbin/respaldo-bd.sh && ls -l /respaldos",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T12",
+      "control": "CP-9",
+      "justificacion": "Respaldo automatizado con RPO ≤ 1 hora almacenado en el volumen cifrado.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Disponibilidad",
+      "configuracion": "Prueba de restauración: eliminación de las 2 mascotas (listado «Sin registros») y restauración del respaldo ti3062_03_2026-12-09_0101.sql.gz; datos recuperados y visibles en la aplicación.",
+      "comando": "sudo mysql ti3062_03 -e \"DELETE FROM mascotas;\"\ntime (zcat /respaldos/ti3062_03_2026-12-09_0101.sql.gz | sudo mysql ti3062_03)\nreal 0m0.092s",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T12",
+      "control": "CP-10",
+      "justificacion": "Demuestra que el respaldo es utilizable; RTO medido de 0,092 s frente al objetivo de 1 hora.",
+      "evidencia": ""
+    },
+    {
+      "fecha": "2026-12-09",
+      "categoria": "Disponibilidad",
+      "configuracion": "Snapshots finales de las instancias (volumen raíz + volumen LUKS): final-web-03 y final-bd-03.",
+      "comando": "EC2 → Snapshots → Create snapshot → Resource type: Instance → web-03 / bd-03",
+      "responsable": "Cristóbal Estay Pozo",
+      "rol": "Administración",
+      "tarea": "T12",
+      "control": "CP-9",
+      "justificacion": "Permite recrear las instancias completas, incluso en otra zona (mitiga RR-01).",
+      "evidencia": ""
     }
   ],
   "evidencias": [],
@@ -1064,7 +1220,7 @@
       "id": "P1",
       "nombre": "Acceso a la aplicación desde Internet (80/443)",
       "objetivo": "Verificar que la aplicación es accesible desde Internet y que inserta y lista datos desde la base de datos.",
-      "comando": "Navegador → http://<Elastic IP de web-03>/\nRegistrar un cliente y una mascota y abrir el listado.\ncurl -I http://<Elastic IP de web-03>/",
+      "comando": "Navegador → http://44.195.226.182/\nRegistrar un cliente y una mascota y abrir el listado.\ncurl -I http://44.195.226.182/",
       "esperado": "Aplicación operativa: inserta y lista datos (HTTP 200).",
       "obtenido": "",
       "estado": "Pendiente",
@@ -1077,7 +1233,7 @@
       "id": "P2",
       "nombre": "Escaneo de puertos (nmap) a bd-03 desde el exterior",
       "objetivo": "Comprobar que la base de datos no es alcanzable desde Internet.",
-      "comando": "Desde el PC del estudiante: nmap -Pn 10.3.2.<x>\nConsola EC2: bd-03 → Public IPv4 address: –",
+      "comando": "Desde el PC del estudiante (sin ruta a la red privada): nmap -Pn -p 22,3306 10.3.2.10\nDesde Internet a la Elastic IP: nmap -Pn -p 3306 44.195.226.182\nConsola EC2: bd-03 → Public IPv4 address: –",
       "esperado": "Sin acceso; bd-03 sin IP pública.",
       "obtenido": "",
       "estado": "Pendiente",
@@ -1090,8 +1246,8 @@
       "id": "P3",
       "nombre": "Conexión web → base de datos con el usuario de aplicación",
       "objetivo": "Verificar que app_03 se conecta solo desde web-03 y con privilegios mínimos.",
-      "comando": "En web-03: mysql -h 10.3.2.<x> -u app_03 -p ti3062_03 -e \"SHOW GRANTS;\"\nEn bd-03: mysql -h 10.3.2.<x> -u app_03 -p   (debe fallar)",
-      "esperado": "Conexión exitosa solo desde web-03; GRANT SELECT, INSERT sin ALL ni '%'.",
+      "comando": "En web-03: mysql -h 10.3.2.10 -u app_03 -p ti3062_03 -e \"SHOW GRANTS;\"\nEn web-03: mysql -h 10.3.2.10 -u app_03 -p ti3062_03 -e \"DELETE FROM mascotas;\"   (debe ser denegado)",
+      "esperado": "Conexión exitosa solo desde web-03; GRANT SELECT, INSERT sin ALL ni '%'; DELETE denegado.",
       "obtenido": "",
       "estado": "Pendiente",
       "control": "AC-6, AC-4",
@@ -1116,7 +1272,7 @@
       "id": "P5",
       "nombre": "SSH con contraseña o como root",
       "objetivo": "Verificar que SSH no acepta contraseñas ni el usuario root.",
-      "comando": "ssh root@<Elastic IP>\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=password admin-03@<Elastic IP>",
+      "comando": "ssh root@44.195.226.182\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=password admin-03@44.195.226.182",
       "esperado": "Rechazado (Permission denied).",
       "obtenido": "",
       "estado": "Pendiente",
@@ -1129,7 +1285,7 @@
       "id": "P6",
       "nombre": "SSH administrativo sin código TOTP",
       "objetivo": "Verificar que el grupo administrador requiere el segundo factor.",
-      "comando": "ssh admin-03@<Elastic IP>   (ingresar un código TOTP incorrecto)\nsudo grep -i 'verification\\|authentication failure' /var/log/auth.log | tail",
+      "comando": "ssh admin-03@44.195.226.182   (ingresar un código TOTP incorrecto)\nsudo grep -i 'verification\\|authentication failure' /var/log/auth.log | tail",
       "esperado": "Rechazado; el intento queda en auth.log.",
       "obtenido": "",
       "estado": "Pendiente",
@@ -1194,7 +1350,7 @@
       "id": "P11",
       "nombre": "Tiempo de respuesta del listado",
       "objetivo": "Medir el rendimiento de la vista de listado.",
-      "comando": "for i in $(seq 10); do curl -o /dev/null -s -w '%{time_total}\\n' http://<Elastic IP>/listar.php; done",
+      "comando": "for i in $(seq 10); do curl -o /dev/null -s -w '%{time_total}\\n' http://44.195.226.182/; done",
       "esperado": "Menos de 2 segundos en las 10 mediciones.",
       "obtenido": "",
       "estado": "Pendiente",
@@ -1244,6 +1400,36 @@
       "riesgo": "Consumo innecesario del crédito del Learner Lab, ya que una Elastic IP sin uso tiene costo.",
       "impacto": "Bajo: costo por hora menor, detectado el mismo día.",
       "correccion": "Se liberó la Elastic IP sobrante junto con la del NAT; solo permanece 44.195.226.182 asociada a web-03."
+    },
+    {
+      "id": "HZ-05",
+      "clase": "Falla",
+      "descripcion": "Los volúmenes adicionales de 1 GiB para LUKS no se agregaron al lanzar web-03 y bd-03; al iniciar el cifrado no existía el disco /dev/nvme1n1.",
+      "requerimiento": "RNF-04",
+      "control": "SC-28(1)",
+      "riesgo": "Respaldos sin cifrar o almacenados en el volumen raíz.",
+      "impacto": "Alto: incumplimiento del cifrado en reposo exigido.",
+      "correccion": "Se crearon los volúmenes luks-web-03 y luks-bd-03 (1 GiB gp3, us-east-1a), se adjuntaron como /dev/sdf y se cifraron con LUKS2."
+    },
+    {
+      "id": "HZ-06",
+      "clase": "Desviación",
+      "descripcion": "En UFW de web-03 el puerto 22 se permite desde cualquier origen con limitación de tasa (limit 22/tcp) en lugar de restringirlo a la IP /32 del administrador.",
+      "requerimiento": "RNF-01",
+      "control": "AC-17, AC-7",
+      "riesgo": "La IP pública del administrador cambia según la red (casa, sede INACAP); una regla /32 en UFW bloquearía el acceso durante la defensa.",
+      "impacto": "Bajo: el Security Group sigue limitando el puerto 22 a la IP /32 y SSH exige llave + TOTP.",
+      "correccion": "Se mantiene el filtrado /32 en el Security Group (se actualiza con My IP al cambiar de red) y limitación de tasa en UFW; justificado como defensa en profundidad."
+    },
+    {
+      "id": "HZ-07",
+      "clase": "Falla",
+      "descripcion": "Durante la configuración del MFA de bd-03 se capturó en pantalla el código QR, la clave secreta y los códigos de emergencia TOTP.",
+      "requerimiento": "RNF-01",
+      "control": "IA-2(1)",
+      "riesgo": "Quien obtuviera la captura podría generar códigos TOTP válidos para admin-03.",
+      "impacto": "Alto: anula el segundo factor del administrador.",
+      "correccion": "Se eliminó la captura, se regeneró el secreto con google-authenticator y se verificó el acceso con el nuevo código; las evidencias no muestran secretos."
     }
   ],
   "cia": [
