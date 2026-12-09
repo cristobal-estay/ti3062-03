@@ -240,10 +240,13 @@ const MODULES = [
   {
     id: 'implementacion', label: 'Implementación y bitácora', blocks: [
       {
-        obj: 'infraestructura', title: 'Región y zona de disponibilidad', fields: [
-          F('region', 'Región'), F('zona', 'Zona de disponibilidad'), F('justificacionZona', 'Justificación de la zona', 'textarea', { wide: 1, rows: 5 })]
+        custom: renderInfraVivo
       },
-      { col: 'topologia' }, { col: 'reglasSG' }, { col: 'disponibilidad' }, { col: 'bitacora' }
+      {
+        obj: 'infraestructura', title: 'Análisis de la zona de disponibilidad', fields: [
+          F('justificacionZona', 'Justificación de la zona', 'textarea', { wide: 1, rows: 5 })]
+      },
+      { col: 'disponibilidad' }, { col: 'bitacora' }
     ]
   },
   { id: 'evidencias', label: 'Evidencias', blocks: [{ col: 'evidencias' }] },
@@ -748,6 +751,13 @@ async function syncAWS() {
     AWS_ESTADO = 'ok'; return true;
   } catch (e) { AWS_ESTADO = 'Sin datos de AWS: ' + e.message; return false; }
 }
+function refrescarVista() {
+  if (!['clinica', 'panel', 'implementacion'].includes(current)) return;
+  if ($('#modal').open) return;
+  const f = document.activeElement;
+  if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return; // no interrumpir mientras se escribe
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+}
 async function syncClinica(silencioso) {
   const awsOk = syncAWS();
   const urls = ['api/clinica'];
@@ -761,16 +771,29 @@ async function syncClinica(silencioso) {
       await dbSet(S);
       CLINICA_ESTADO = 'ok';
       const okA = await awsOk; await dbSet(S);
-      if (current === 'clinica' || current === 'panel') render();
+      refrescarVista();
       if (!silencioso) toast(`Actualizado: ${d.clientes.length} clientes · ${d.mascotas.length} mascotas` + (okA ? ` · ${S.aws.securityGroups.length} Security Groups · ${S.aws.instancias.length} instancias` : ' · AWS sin datos'));
       return true;
     } catch (e) { ultimo = e; }
   }
   await awsOk; await dbSet(S);
   CLINICA_ESTADO = 'Sin conexión con web-03: ' + (ultimo ? ultimo.message : '');
-  if (current === 'clinica') render();
+  refrescarVista();
   if (!silencioso) toast('No se pudo consultar bd-03 (¿laboratorio apagado?). Se usan los últimos datos obtenidos.');
   return false;
+}
+function tablaHtml(hs, rows) {
+  return rows.length
+    ? `<div class="table-wrap"><table class="data"><thead><tr>${hs.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : '<div class="empty">Sin registros.</div>';
+}
+function renderInfraVivo() {
+  const a = S.aws || {};
+  const zonas = [...new Set((a.instancias || []).map(i => i.zona).filter(Boolean))].join(', ');
+  return `<div class="card"><h2>Topología y Security Groups (en vivo desde AWS)</h2>
+    <p class="hint">Esta sección no se redacta a mano: se construye con el inventario que web-03 obtiene de la API de AWS cada 15 segundos y se refresca sola en el sistema y en el PDF (secciones 5.1, 5.2 y 5.4).</p>
+    <p><b>Región:</b> ${esc(a.region || '—')} · <b>Zona(s) de disponibilidad:</b> ${esc(zonas || '—')}</p></div>
+    ${renderAWS(tablaHtml)}`;
 }
 function renderClinica() {
   const k = S.clinica || { clientes: [], mascotas: [] };
@@ -813,7 +836,7 @@ function renderAWS(tab) {
   const gen = a.generado ? new Date(a.generado).toLocaleString('es-CL') : '—';
   return `<div class="card"><h2>Infraestructura en AWS (en vivo)</h2>
       <p class="hint">web-03 consulta la API de EC2 y su propia configuración cada 15 segundos con el rol del laboratorio (LabInstanceProfile, sin llaves guardadas) y el sistema lee ese inventario.
-      Cualquier cambio en la consola de AWS aparece aquí y en el PDF (sección 5.6). Las IP /32 de administración se muestran parcialmente ocultas.</p>
+      Cualquier cambio en la consola de AWS aparece aquí en unos 20–35 segundos (se refresca solo) y en el PDF. Las IP /32 de administración se muestran parcialmente ocultas.</p>
       <p>${estado} <span class="hint">Inventario generado: ${esc(gen)}</span></p></div>
     <div class="card"><h2>Instancias <span class="badge">${(a.instancias || []).length}</span></h2>
       ${tab(['Nombre', 'ID', 'Estado', 'Tipo', 'Zona', 'IP privada', 'IP pública', 'Security Groups'], (a.instancias || []).map(i => [i.nombre, i.id, i.estado, i.tipo, i.zona, i.ipPrivada, i.ipPublica || '—', i.securityGroups]))}</div>
@@ -898,4 +921,7 @@ window.APP = { state: () => S, stats, gantt, checklist, refs, fmtDate, OPT, CRIT
   setSaveState('Listo');
   render();
   syncClinica(true);
+  // Tiempo real: se vuelve a consultar AWS y bd-03 cada 20 s mientras la pestaña está visible
+  setInterval(() => { if (!document.hidden) syncClinica(true); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncClinica(true); });
 })();
