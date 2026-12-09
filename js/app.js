@@ -22,7 +22,9 @@ const EMPTY = () => ({
   seleccion: { proveedor: '', justificacion: '', requerimientos: '', gobiernoTI: '' },
   componentes: [], controles: [],
   infraestructura: { region: '', zona: '', justificacionZona: '', topologia: [], reglasSG: [], disponibilidad: [] },
-  bitacora: [], evidencias: [], pruebas: [], hallazgos: [], cia: [], riesgos: [], gobiernoTI: [], mejoras: []
+  bitacora: [], evidencias: [], pruebas: [], hallazgos: [], cia: [], riesgos: [], gobiernoTI: [], mejoras: [],
+  // Registros de la aplicación del caso, leídos desde bd-03 (MariaDB) a través de la API de web-03
+  clinica: { origen: '', generado: '', consultado: '', clientes: [], mascotas: [] }
 });
 
 /* ---------- Opciones de las listas desplegables ---------- */
@@ -248,6 +250,7 @@ const MODULES = [
       { col: 'pruebas' }, { col: 'hallazgos' }, { col: 'cia' }, { col: 'riesgos' }, { col: 'gobiernoTI' }, { col: 'mejoras' }
     ]
   },
+  { id: 'clinica', label: 'Aplicación del caso (BD)', render: renderClinica },
   { id: 'documento', label: 'Documento y datos', render: renderDocumento }
 ];
 
@@ -470,6 +473,7 @@ const ICON = {
   implementacion: '<path d="M4 3h16a1 1 0 0 1 1 1v5H3V4a1 1 0 0 1 1-1zm-1 8h18v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm3-5h2v1H6zm0 8h2v1H6zM8 19h8v2H8z"/>',
   evidencias: '<path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z"/>',
   validacion: '<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+  clinica: '<path d="M12 3C7.58 3 4 4.79 4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7c0-2.21-3.58-4-8-4zm0 2c3.87 0 6 1.5 6 2s-2.13 2-6 2-6-1.5-6-2 2.13-2 6-2zm6 12c0 .5-2.13 2-6 2s-6-1.5-6-2v-2.23c1.61.78 3.72 1.23 6 1.23s4.39-.45 6-1.23zm0-5c0 .5-2.13 2-6 2s-6-1.5-6-2V9.77c1.61.78 3.72 1.23 6 1.23s4.39-.45 6-1.23z"/>',
   documento: '<path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z"/>'
 };
 function renderNav() {
@@ -715,6 +719,62 @@ function importJSON(file) {
   };
   r.readAsText(file);
 }
+/* ==========================================================================
+   Aplicación del caso: registros de bd-03 (vía API de web-03)
+   ========================================================================== */
+let CLINICA_ESTADO = '';
+async function pedirJSON(url) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d || d.error) throw new Error((d && d.error) || 'HTTP ' + r.status);
+    if (!Array.isArray(d.clientes) || !Array.isArray(d.mascotas)) throw new Error('Respuesta sin clientes/mascotas');
+    return d;
+  } finally { clearTimeout(t); }
+}
+// Consulta la base de datos de la clínica. En el sitio publicado (HTTPS) usa la función de
+// Cloudflare /api/clinica; si se abre por HTTP (local), consulta directo la API de web-03.
+async function syncClinica(silencioso) {
+  const urls = ['api/clinica'];
+  const app = (S.proyecto.urlApp || '').trim();
+  if (/^https?:\/\//.test(app)) urls.push(app.replace(/\/?$/, '/') + 'api.php'); // respaldo: consulta directa a web-03
+  let ultimo = null;
+  for (const u of urls) {
+    try {
+      const d = await pedirJSON(u);
+      S.clinica = { origen: d.origen || 'bd-03', generado: d.generado || '', consultado: new Date().toISOString(), clientes: d.clientes, mascotas: d.mascotas };
+      await dbSet(S);
+      CLINICA_ESTADO = 'ok';
+      if (current === 'clinica' || current === 'panel') render();
+      if (!silencioso) toast(`Datos de bd-03 actualizados: ${d.clientes.length} clientes · ${d.mascotas.length} mascotas`);
+      return true;
+    } catch (e) { ultimo = e; }
+  }
+  CLINICA_ESTADO = 'Sin conexión con web-03: ' + (ultimo ? ultimo.message : '');
+  if (current === 'clinica') render();
+  if (!silencioso) toast('No se pudo consultar bd-03 (¿laboratorio apagado?). Se usan los últimos datos obtenidos.');
+  return false;
+}
+function renderClinica() {
+  const k = S.clinica || { clientes: [], mascotas: [] };
+  const cuando = k.consultado ? new Date(k.consultado).toLocaleString('es-CL') : 'nunca';
+  const estado = CLINICA_ESTADO === 'ok' ? '<span class="badge ok">Conectado a bd-03</span>'
+    : CLINICA_ESTADO ? `<span class="badge bad">${esc(CLINICA_ESTADO)}</span>` : '<span class="badge">Consultando…</span>';
+  const tab = (hs, rows) => rows.length
+    ? `<div class="table-wrap"><table class="data"><thead><tr>${hs.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : '<div class="empty">Sin registros.</div>';
+  return `<div class="card"><div class="card-head"><div><h2>Registros de la aplicación del caso</h2>
+      <p class="hint">Datos leídos en vivo desde la base de datos <b>ti3062_03</b> de <b>bd-03</b> (MariaDB, subred privada) a través de la API de solo lectura de <b>web-03</b>
+      (${esc(S.proyecto.urlApp || '')}api.php). Son los mismos registros que se ingresan en el formulario de la clínica y se incluyen en el informe PDF (sección 5.5).</p></div>
+      <button class="btn primary" data-act="sync">Actualizar desde bd-03</button></div>
+    <p>${estado} <span class="hint">Última consulta: ${esc(cuando)}${k.origen ? ' · ' + esc(k.origen) : ''}</span></p></div>
+    <div class="card"><h2>Clientes <span class="badge">${k.clientes.length}</span></h2>
+      ${tab(['ID', 'Nombre', 'RUT', 'Teléfono', 'Correo'], k.clientes.map(c => [c.id, c.nombre, c.rut, c.telefono, c.correo]))}</div>
+    <div class="card"><h2>Mascotas <span class="badge">${k.mascotas.length}</span></h2>
+      ${tab(['ID', 'Mascota', 'Especie', 'Raza', 'Nacimiento', 'Dueño', 'RUT dueño'], k.mascotas.map(m => [m.id, m.nombre, m.especie, m.raza, fmtDate(m.fecha_nacimiento), m.dueno, m.rut]))}</div>`;
+}
+
 async function reloadRepo() {
   if (!confirm('Se reemplazarán los datos del navegador por los del repositorio. ¿Continuar?')) return;
   try { S = normalize(await fetchRepo()); await dbSet(S); ORIGEN = 'Repositorio (' + DATA_URL + ')'; render(); toast('Datos cargados desde el repositorio'); }
@@ -739,6 +799,7 @@ document.addEventListener('click', e => {
     if (act === 'export') exportJSON();
     if (act === 'import') $('#fileImport').click();
     if (act === 'reload') reloadRepo();
+    if (act === 'sync') syncClinica(false);
     if (act === 'pdf') window.generarPDF();
     return;
   }
@@ -767,7 +828,7 @@ $('#btnPdf').addEventListener('click', () => window.generarPDF());
 $('#btnExport').addEventListener('click', exportJSON);
 
 /* API para el generador de PDF */
-window.APP = { state: () => S, stats, gantt, checklist, refs, fmtDate, OPT, CRITERIOS, toast };
+window.APP = { state: () => S, stats, gantt, checklist, refs, fmtDate, OPT, CRITERIOS, toast, syncClinica };
 
 /* ==========================================================================
    Inicio: datos del navegador o, si no hay, del repositorio
@@ -781,4 +842,5 @@ window.APP = { state: () => S, stats, gantt, checklist, refs, fmtDate, OPT, CRIT
   }
   setSaveState('Listo');
   render();
+  syncClinica(true);
 })();

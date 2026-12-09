@@ -368,7 +368,19 @@
     } else c.push(vacio());
     c.push(h2('5.4 Disponibilidad'), h3('Justificación de la zona de disponibilidad'), p(inf.justificacionZona),
       tabla(['Acción', 'Detalle', 'Estado'], inf.disponibilidad.map(x => [{ text: v(x.accion), bold: true }, x.detalle, estado(x.estado)]), [110, '*', 64]));
-    c.push(...figuras('Implementación', '5.5 Evidencias de implementación'));
+    // 5.5 Registros reales de la aplicación del caso, leídos desde bd-03
+    const K = S.clinica || { clientes: [], mascotas: [] };
+    const kCuando = K.consultado ? new Date(K.consultado).toLocaleString('es-CL', { dateStyle: 'long', timeStyle: 'short' }) : '';
+    c.push(...conTitulo(h2('5.5 Datos registrados en la aplicación del caso'), [
+      p(K.consultado
+        ? `Registros almacenados en la base de datos ${'ti3062_03'} de bd-03 (MariaDB, subred privada 10.3.2.0/24), obtenidos por el sistema a través de la API de solo lectura de web-03 (${v(P.urlApp)}api.php; consulta del ${kCuando}). Corresponden a los datos ingresados en el formulario de la aplicación y demuestran la relación entre las tablas clientes y mascotas (clave foránea cliente_id).`
+        : 'Aún no se han consultado los registros de la aplicación del caso: la instancia web-03 no respondió al generar el documento.'),
+      h3(`Clientes (${K.clientes.length})`)
+    ]));
+    c.push(tabla(['ID', 'Nombre', 'RUT', 'Teléfono', 'Correo'], K.clientes.map(x => [{ text: v(x.id), bold: true }, x.nombre, x.rut, x.telefono, x.correo]), [30, '*', 70, 82, '*']));
+    c.push(h3(`Mascotas (${K.mascotas.length})`), tabla(['ID', 'Mascota', 'Especie', 'Raza', 'Nacimiento', 'Dueño (cliente_id)'],
+      K.mascotas.map(x => [{ text: v(x.id), bold: true }, x.nombre, x.especie, x.raza, A.fmtDate(x.fecha_nacimiento), `${v(x.dueno)} (${v(x.cliente_id)})`]), [30, '*', 52, '*', 62, '*']));
+    c.push(...figuras('Implementación', '5.6 Evidencias de implementación'));
 
     /* 6. Validación */
     c.push(h1('6. Validación'));
@@ -528,8 +540,9 @@
     ocupado = true;
     const promesaLocal = pedirArialLocal();
     const aviso = window.APP && window.APP.toast;
-    if (aviso) aviso('Generando el PDF…');
+    if (aviso) aviso('Consultando bd-03 y generando el PDF…');
     try {
+      if (window.APP && window.APP.syncClinica) await window.APP.syncClinica(true);
       const d = await documento(promesaLocal);
       window.pdfMake.createPdf(d.def, null, d.fonts, d.vfs).download(fileName());
       if (aviso) aviso(`PDF generado · ${d.fuente} · 11 pt`);
