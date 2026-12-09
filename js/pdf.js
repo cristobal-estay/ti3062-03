@@ -10,10 +10,10 @@
 
 (function () {
   const C = {
-    rojo: '#c8102e', navy: '#14213d', tinta: '#1f2933', gris: '#5f6b7a', claro: '#8a95a3',
+    rojo: '#e30613', navy: '#3c3c3b', tinta: '#1f2933', gris: '#5f6b7a', claro: '#8a95a3',
     linea: '#d5dbe3', fondo: '#f3f5f8', zebra: '#f8fafc', azul: '#1d4ed8'
   };
-  const M = [54, 66, 54, 60];                 // márgenes: izq, sup, der, inf (carta 612 × 792)
+  const M = [50, 140, 50, 50];                // márgenes: izq, sup, der, inf (carta 612 × 792; arriba va el encabezado INACAP)
   const CW = 612 - M[0] - M[2];               // ancho útil
   const ROL_COLOR = { 'Administración': C.rojo, 'Desarrollo': '#2563eb', 'Auditoría': '#1f8a4c' };
   const ESTADO_COLOR = {
@@ -37,7 +37,7 @@
     ],
     margin: [0, 3, 0, 14]
   });
-  const h1 = t => ({ stack: [{ text: t, style: 'h1', tocItem: true, tocStyle: { bold: true }, tocMargin: [0, 7, 0, 1] }, regla()], pageBreak: 'before' });
+  const h1 = t => ({ stack: [{ text: t, style: 'h1', tocItem: true, tocStyle: { bold: true }, tocMargin: [0, 7, 0, 1] }], margin: [0, 0, 0, 12], pageBreak: 'before' });
   const h2 = t => ({ text: t, style: 'h2', tocItem: true, tocMargin: [16, 2, 0, 0], headlineLevel: 2 });
   const h3 = t => ({ text: t, style: 'h3', headlineLevel: 3 });
   // Texto justificado sin huecos dentro de rutas, comandos o nombres con guion o barra
@@ -217,42 +217,33 @@
       return evs.length ? conTitulo(h2(titulo), evs.map(e => figura(e, figN.get(e), dims))) : [];
     };
 
-    /* 0. Portada */
+    /* 0. Portada (plantilla INACAP) */
+    const lineaRoja = m => ({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: CW, y2: 0, lineWidth: 1.2, lineColor: C.rojo }], margin: m });
     c.push(
-      { text: [P.institucion, P.sede ? 'Sede ' + P.sede : ''].filter(Boolean).join('  ·  ').toUpperCase() || ' ', color: '#c9d3e0', fontSize: 9.5, bold: true, characterSpacing: 1.6, margin: [0, 4, 0, 0] },
-      { text: v(P.asignatura), color: '#ffffff', fontSize: 12, margin: [0, 34, 0, 10] },
-      { text: v(P.titulo), color: '#ffffff', fontSize: 25, bold: true },
-      { text: v(P.caso), color: '#f7b6c2', fontSize: 13, margin: [0, 12, 0, 0] },
+      lineaRoja([0, 10, 0, 0]),
+      { text: v(P.titulo).toUpperCase(), fontSize: 20, bold: true, color: C.rojo, alignment: 'center', margin: [20, 56, 20, 14] },
+      { text: v(P.caso), fontSize: 15, color: C.rojo, alignment: 'center', margin: [20, 0, 20, 8] },
+      { text: v(P.asignatura), fontSize: 11, color: C.gris, alignment: 'center', margin: [20, 0, 20, 56] },
+      lineaRoja([0, 0, 0, 0]),
       {
-        absolutePosition: { x: M[0], y: 352 },
-        stack: [
-          { text: 'DOCUMENTO TÉCNICO DEL PROYECTO', fontSize: 8.5, bold: true, color: C.rojo, characterSpacing: 1.2, margin: [0, 0, 0, 8] },
-          {
-            table: {
-              widths: [150, '*'],
-              body: [
-                ['Estudiante', v(P.estudiante)], ['Número de lista', v(P.nn)], ['Carrera', v(P.carrera)],
-                ['Docente', v(P.docente)], ['Fecha de generación', ahora],
-                ['URL del sistema', link(P.urlSistema)], ['URL del repositorio', link(P.urlRepo)],
-                ['URL de la aplicación del caso', link(P.urlApp)]
-              ].map(([k, val]) => [
-                { text: k.toUpperCase(), fontSize: 7.5, bold: true, color: C.gris, characterSpacing: 0.6, margin: [0, 5, 0, 4] },
-                Object.assign({ fontSize: 11, color: C.tinta, margin: [0, 3, 0, 3] }, typeof val === 'object' ? val : { text: val })
-              ])
-            },
-            layout: { hLineWidth: (i, node) => (i === 0 ? 0 : 0.6), vLineWidth: () => 0, hLineColor: () => C.linea, paddingLeft: () => 0 }
-          }
-        ]
-      },
-      {
-        absolutePosition: { x: M[0], y: 712 },
-        text: 'Documento generado automáticamente por el sistema de gestión a partir de los datos registrados.',
-        fontSize: 8.5, italics: true, color: C.claro
+        margin: [0, 44, 0, 0],
+        table: {
+          widths: [150, '*'],
+          body: [
+            ['NOMBRE:', v(P.estudiante)], ['N° DE LISTA:', v(P.nn)], ['CARRERA:', v(P.carrera)], ['ASIGNATURA:', v(P.asignatura)],
+            ['PROFESOR:', v(P.docente)], ['SEDE:', [P.institucion, P.sede].filter(Boolean).join(', ') || '—'], ['FECHA:', ahora],
+            ['SISTEMA:', link(P.urlSistema)], ['REPOSITORIO:', link(P.urlRepo)], ['APLICACIÓN DEL CASO:', link(P.urlApp)]
+          ].map(([k, val]) => [
+            { text: k, fontSize: 10.5, bold: true, color: C.navy, margin: [0, 2, 0, 2] },
+            Object.assign({ fontSize: 10.5, color: C.tinta, margin: [0, 2, 0, 2] }, typeof val === 'object' ? val : { text: val })
+          ])
+        },
+        layout: 'noBorders'
       }
     );
 
     /* Índice e introducción */
-    c.push({ stack: [{ text: 'Índice', style: 'h1' }, regla()], pageBreak: 'before' },
+    c.push({ stack: [{ text: 'Índice', style: 'h1' }], margin: [0, 0, 0, 12], pageBreak: 'before' },
       { toc: { textMargin: [0, 2, 0, 2], numberStyle: { color: C.gris } } });
     c.push(h1('Introducción'), p(P.introduccion), h3('Alcance'), p(P.alcance));
 
@@ -457,6 +448,7 @@
     c.push(h1('Referencias'), P.referencias && P.referencias.length
       ? { ol: P.referencias.map(x => ({ text: v(x), style: 'li', alignment: 'left', margin: [0, 0, 0, 4] })), margin: [6, 0, 0, 0] }
       : vacio());
+    if (IMG.contraportada) c.push({ image: IMG.contraportada, width: 300, alignment: 'center', margin: [0, 40, 0, 0], pageBreak: 'before' });
 
     return {
       pageSize: 'LETTER',
@@ -465,22 +457,20 @@
         title: `${v(P.titulo)} — ${v(P.estudiante)}`, author: v(P.estudiante), subject: `${v(P.asignatura)} · ${v(P.caso)}`,
         keywords: 'AWS, NIST SP 800-53, seguridad cloud', creator: `Sistema de gestión ti3062-${v(P.nn)}${fuente ? ' · ' + fuente : ''}`
       },
-      background: (page, size) => (page === 1 ? {
-        canvas: [
-          { type: 'rect', x: 0, y: 0, w: size.width, h: 316, color: C.navy },
-          { type: 'rect', x: 0, y: 316, w: size.width, h: 6, color: C.rojo }
-        ]
-      } : null),
-      header: page => (page === 1 ? null : {
-        margin: [M[0], 28, M[2], 0],
+      background: (page, size) => [
+        IMG.encabezado ? { image: IMG.encabezado, width: size.width, absolutePosition: { x: 0, y: 0 } } : null,
+        IMG.pie ? { image: IMG.pie, width: size.width, height: 7, absolutePosition: { x: 0, y: size.height - 7 } } : null
+      ].filter(Boolean),
+      header: (page, pages) => (page === 1 || (IMG.contraportada && page === pages) ? null : {
+        margin: [M[0], 120, M[2], 0],
         table: {
           widths: ['*', 'auto'],
           body: [[{ text: v(P.asignatura), fontSize: 8, color: C.gris }, { text: `ti3062-${v(P.nn)} · ${v(P.estudiante)}`, fontSize: 8, color: C.gris, alignment: 'right' }]]
         },
         layout: { hLineWidth: i => (i === 1 ? 0.6 : 0), vLineWidth: () => 0, hLineColor: () => C.linea, paddingLeft: () => 0, paddingRight: () => 0, paddingBottom: () => 5 }
       }),
-      footer: (page, pages) => (page === 1 ? null : {
-        margin: [M[0], 22, M[2], 0],
+      footer: (page, pages) => (page === 1 || (IMG.contraportada && page === pages) ? null : {
+        margin: [M[0], 20, M[2], 0],
         columns: [
           { text: `Generado el ${ahora}`, fontSize: 8, color: C.claro },
           { text: [{ text: 'Página ', color: C.claro }, { text: String(page), bold: true, color: C.gris }, { text: ` de ${pages}`, color: C.claro }], fontSize: 8, alignment: 'right' }
@@ -489,9 +479,9 @@
       pageBreakBefore: (node, siguientes) => !!node.headlineLevel && siguientes.length === 0,
       content: c,
       styles: {
-        h1: { fontSize: 18, bold: true, color: C.navy },
-        h2: { fontSize: 13, bold: true, color: C.navy, margin: [0, 12, 0, 6] },
-        h3: { fontSize: 11, bold: true, color: C.rojo, margin: [0, 6, 0, 4] },
+        h1: { fontSize: 17, bold: true, color: C.rojo, alignment: 'center' },
+        h2: { fontSize: 13, bold: true, color: C.rojo, margin: [0, 12, 0, 6] },
+        h3: { fontSize: 11, bold: true, color: C.navy, margin: [0, 6, 0, 4] },
         p: { fontSize: 11, alignment: 'justify', margin: [0, 0, 0, 7] },
         li: { fontSize: 11, alignment: 'justify', margin: [0, 0, 0, 2] },
         th: { bold: true, fontSize: 8.5, color: '#ffffff' },
@@ -560,8 +550,22 @@
     return `TI3062_U4_ES07_Informe_${ap}.pdf`;
   }
 
+  /* ---------- Imágenes de la plantilla INACAP ---------- */
+  const IMG = {};
+  async function cargarPlantilla() {
+    if (IMG.listo) return;
+    const leer = async url => {
+      const r = await fetch(url); if (!r.ok) throw new Error(url);
+      const b = await r.blob();
+      return new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); });
+    };
+    await Promise.all(Object.entries({ encabezado: 'img/inacap-encabezado.jpg', pie: 'img/inacap-pie.jpg', contraportada: 'img/inacap-contraportada.jpg' })
+      .map(async ([k, u]) => { try { IMG[k] = await leer(u); } catch (e) { /* sin imagen: el documento se genera igual */ } }));
+    IMG.listo = true;
+  }
+
   async function documento(promesaLocal) {
-    const [f, dims] = await Promise.all([cargarFuentes(promesaLocal), medirImagenes(window.APP.state())]);
+    const [f, dims] = await Promise.all([cargarFuentes(promesaLocal), medirImagenes(window.APP.state()), cargarPlantilla()]);
     const fonts = { Roboto: Object.assign({}, (window.pdfMake.fonts && window.pdfMake.fonts.Roboto) || ROBOTO) };
     const vfs = Object.assign({}, window.pdfMake.vfs);
     fonts.Arial = f ? Object.assign({}, ARCH) : Object.assign({}, fonts.Roboto);
