@@ -23,9 +23,10 @@ Caso: *Plataforma segura de registro de clientes y mascotas — Clínica Veterin
 - **Problemática y requerimientos:** contexto, actores, procesos, necesidades, características clave, RF/RNF, dependencias y limitaciones.
 - **Análisis cloud y multicloud:** proveedores, tabla comparativa con costos y fuente, y justificación de la selección.
 - **Controles NIST:** componentes con control de acceso, controles con riesgo, punto de aplicación, capa y requerimiento.
-- **Implementación y bitácora:** topología, Security Groups, disponibilidad y registro por fecha de cada configuración.
+- **Implementación y bitácora:** topología y Security Groups leídos en vivo desde la API de AWS, disponibilidad y registro por fecha de cada configuración.
+- **AWS en vivo:** registros de la base de datos de bd-03 e inventario de la infraestructura (instancias, Security Groups, VPC, subredes, rutas, volúmenes, snapshots y configuración de web-03), actualizados automáticamente cada 20 segundos mediante las funciones `functions/api/clinica.js` y `functions/api/aws.js` de Cloudflare Pages.
 - **Evidencias:** capturas con título, descripción, referencia y análisis.
-- **Validación y cierre:** pruebas P1–P11, hallazgos, análisis CIA, riesgos residuales, Gobierno TI y acciones de mejora.
+- **Validación y cierre:** pruebas P1–P12 (P12: sincronización en tiempo real con AWS), hallazgos, análisis CIA, riesgos residuales, Gobierno TI y acciones de mejora.
 - **Documento y datos:** generación del PDF, exportación e importación JSON y verificación de los mínimos de la pauta.
 
 ## Instrucciones de uso
