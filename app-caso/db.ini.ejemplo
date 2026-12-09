@@ -1,0 +1,6 @@
+; Formato de /etc/app-03/db.ini en web-03 (propietario root:www-data, permisos 640).
+; El archivo real NO se publica: la clave de app_03 existe solo en el servidor.
+host = "10.3.2.10"
+dbname = "ti3062_03"
+user = "app_03"
+pass = "<clave de app_03, solo en el servidor>"

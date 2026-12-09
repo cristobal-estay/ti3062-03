@@ -1,272 +1,545 @@
 /* ==========================================================================
    Generación del documento técnico en PDF (pdfmake) a partir de los datos.
    Estructura según la pauta: 0 Portada … 7 Evaluación final.
+   Formato según la guía: fuente Arial 11, interlineado sencillo e imágenes
+   dentro del texto. Se usa la Arial instalada en el equipo cuando el navegador
+   lo permite; si no, Liberation Sans (incluida en /fonts), que tiene las
+   mismas métricas que Arial.
    ========================================================================== */
 'use strict';
 
 (function () {
-  const ROJO = '#c8102e';
+  const C = {
+    rojo: '#c8102e', navy: '#14213d', tinta: '#1f2933', gris: '#5f6b7a', claro: '#8a95a3',
+    linea: '#d5dbe3', fondo: '#f3f5f8', zebra: '#f8fafc', azul: '#1d4ed8'
+  };
+  const M = [54, 66, 54, 60];                 // márgenes: izq, sup, der, inf (carta 612 × 792)
+  const CW = 612 - M[0] - M[2];               // ancho útil
+  const ROL_COLOR = { 'Administración': C.rojo, 'Desarrollo': '#2563eb', 'Auditoría': '#1f8a4c' };
+  const ESTADO_COLOR = {
+    'Completada': '#1f8a4c', 'Aprobada': '#1f8a4c', 'Implementado': '#1f8a4c', 'Implementada': '#1f8a4c', 'Mitigado': '#1f8a4c',
+    'En curso': '#2563eb', 'Planificado': '#2563eb', 'En implementación': '#2563eb', 'Propuesta': '#2563eb', 'Heredado': '#5f6b7a',
+    'Pendiente': '#b26a00', 'Media': '#b26a00', 'Medio': '#b26a00',
+    'Bloqueada': '#c0392b', 'Fallida': '#c0392b', 'No implementado': '#c0392b', 'Alta': '#c0392b', 'Alto': '#c0392b',
+    'Baja': '#1f8a4c', 'Bajo': '#1f8a4c'
+  };
+
   const v = x => (x === undefined || x === null || String(x).trim() === '' ? '—' : String(x));
   const isImg = x => typeof x === 'string' && x.startsWith('data:image');
+  const estado = (x, extra = {}) => ({ text: v(x), bold: true, color: ESTADO_COLOR[x] || C.tinta, ...extra });
+  const link = url => (url && /^https?:\/\//.test(url) ? { text: url, link: url, color: C.azul } : { text: v(url) });
 
-  /* ---------- Bloques reutilizables ---------- */
-  const h1 = t => ({ text: t, style: 'h1', tocItem: true, pageBreak: 'before' });
-  const h2 = t => ({ text: t, style: 'h2', tocItem: true, tocMargin: [14, 0, 0, 0] });
-  const h3 = t => ({ text: t, style: 'h3' });
-  const p = t => ({ text: v(t), style: 'p' });
-  const ul = arr => (arr && arr.length ? { ul: arr.map(x => ({ text: v(x), style: 'p' })), margin: [0, 0, 0, 8] } : p(''));
-  const empty = t => ({ text: t || 'Sin registros.', italics: true, color: '#6b7785', margin: [0, 0, 0, 8] });
+  /* ---------- Bloques de texto ---------- */
+  const regla = () => ({
+    canvas: [
+      { type: 'rect', x: 0, y: 0, w: 42, h: 3, color: C.rojo },
+      { type: 'line', x1: 42, y1: 1.5, x2: CW, y2: 1.5, lineWidth: 0.6, lineColor: C.linea }
+    ],
+    margin: [0, 3, 0, 14]
+  });
+  const h1 = t => ({ stack: [{ text: t, style: 'h1', tocItem: true, tocStyle: { bold: true }, tocMargin: [0, 7, 0, 1] }, regla()], pageBreak: 'before' });
+  const h2 = t => ({ text: t, style: 'h2', tocItem: true, tocMargin: [16, 2, 0, 0], headlineLevel: 2 });
+  const h3 = t => ({ text: t, style: 'h3', headlineLevel: 3 });
+  // Texto justificado sin huecos dentro de rutas, comandos o nombres con guion o barra
+  // (p. ej. «respaldo-bd», «/etc/app-03/db.ini»): cada palabra que contiene un punto de
+  // corte distinto del espacio se envía como una sola pieza.
+  const CORTE = /[-\/\u2013\u2014?!|)\]}]/;
+  function jt(t) {
+    const s = v(t);
+    if (!CORTE.test(s)) return [s];
+    const out = []; let buf = '';
+    (s.match(/\s+|\S+\s*/g) || []).forEach(tok => {
+      if (CORTE.test(tok) && tok.trim().length <= 42 && !tok.includes('\n')) {
+        if (buf) { out.push(buf); buf = ''; }
+        out.push({ text: tok, noWrap: true });
+      } else buf += tok;
+    });
+    if (buf) out.push(buf);
+    return out;
+  }
+  const jtArr = arr => arr.flatMap(x => (typeof x === 'string' ? jt(x) : [x]));
+  const p = t => ({ text: jt(t), style: 'p' });
+  const campo = (k, val) => ({ text: [{ text: k + ' ', bold: true, color: C.navy }, ...jt(val)], style: 'p' });
+  const ul = arr => (arr && arr.length
+    ? {
+      ul: arr.map(x => (typeof x === 'object' && x !== null
+        ? Object.assign({ style: 'li' }, x, Array.isArray(x.text) ? { text: jtArr(x.text) } : {})
+        : { text: jt(x), style: 'li' })),
+      markerColor: C.rojo, margin: [6, 0, 0, 10]
+    }
+    : vacio());
+  const vacio = t => ({ text: t || 'Sin registros.', italics: true, color: C.claro, margin: [0, 0, 0, 10] });
 
-  function table(headers, rows, widths, fontSize = 8.5) {
-    if (!rows.length) return empty();
+  /* ---------- Tablas ---------- */
+  const celda = c => (typeof c === 'object' && c !== null ? c : { text: v(c) });
+  function tabla(headers, rows, widths, fontSize = 9) {
+    if (!rows.length) return vacio();
     return {
       table: {
-        headerRows: 1,
+        headerRows: 1, dontBreakRows: true,
         widths: widths || headers.map(() => '*'),
-        body: [headers.map(h => ({ text: h, style: 'th' })), ...rows.map(r => r.map(c => (typeof c === 'object' && c !== null ? c : { text: v(c) })))]
+        body: [headers.map(h => ({ text: h, style: 'th' })), ...rows.map(r => r.map(celda))]
       },
       layout: {
-        fillColor: (i) => (i === 0 ? '#f0f3f7' : null),
-        hLineColor: () => '#dde3ea', vLineColor: () => '#dde3ea',
-        paddingTop: () => 3, paddingBottom: () => 3
+        fillColor: i => (i === 0 ? C.navy : (i % 2 === 0 ? C.zebra : null)),
+        hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length ? 0 : 0.5),
+        vLineWidth: () => 0,
+        hLineColor: () => C.linea,
+        paddingLeft: () => 5, paddingRight: () => 5, paddingTop: () => 4, paddingBottom: () => 4
       },
-      fontSize, margin: [0, 2, 0, 10]
+      fontSize, color: C.tinta, margin: [0, 2, 0, 14]
+    };
+  }
+  // Tabla de dos columnas (rótulo / valor) para fichas: pruebas, controles…
+  function ficha(titulo, chip, filas, colorChip) {
+    const body = [[
+      { text: chip, bold: true, color: '#ffffff', fillColor: colorChip || C.navy, fontSize: 10, margin: [0, 2, 0, 1] },
+      { text: titulo, bold: true, color: C.navy, fillColor: C.fondo, fontSize: 10.5, margin: [0, 2, 0, 1] }
+    ]];
+    filas.filter(f => f).forEach(([k, val]) => body.push([
+      { text: k, bold: true, color: C.gris, fontSize: 8.5, margin: [0, 1, 0, 0] },
+      typeof val === 'object' && val !== null ? val : { text: v(val) }
+    ]));
+    return {
+      unbreakable: true, margin: [0, 4, 0, 12],
+      table: { widths: [86, '*'], body },
+      layout: {
+        hLineWidth: (i, node) => (i === 0 || i === node.table.body.length ? 0.8 : 0.4),
+        vLineWidth: (i, node) => (i === 0 || i === node.table.widths.length ? 0.8 : 0),
+        hLineColor: () => C.linea, vLineColor: () => C.linea,
+        paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 3.5, paddingBottom: () => 3.5
+      },
+      fontSize: 9.5, color: C.tinta
+    };
+  }
+  const codigo = t => ({
+    table: { widths: ['*'], body: [[{ text: v(t), fontSize: 8.5, color: '#273444', preserveLeadingSpaces: true }]] },
+    layout: { fillColor: () => '#eef2f6', hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 3, paddingBottom: () => 3 },
+    margin: [0, 1, 0, 1]
+  });
+
+  function kpis(items) {
+    return {
+      table: {
+        widths: items.map(() => '*'), dontBreakRows: true,
+        body: [items.map(k => ({
+          stack: [
+            { text: k[0].toUpperCase(), fontSize: 7, bold: true, color: C.gris, characterSpacing: 0.5 },
+            { text: k[1], fontSize: 19, bold: true, color: C.navy, margin: [0, 3, 0, 1] },
+            { text: k[2], fontSize: 8, color: C.gris }
+          ],
+          margin: [8, 7, 6, 7]
+        }))]
+      },
+      layout: { fillColor: () => C.fondo, hLineWidth: () => 4, vLineWidth: () => 4, hLineColor: () => '#ffffff', vLineColor: () => '#ffffff' },
+      unbreakable: true, margin: [-4, 0, -4, 10]
     };
   }
 
-  function evidencias(S, seccion) {
-    const evs = S.evidencias.filter(e => e.seccion === seccion);
-    if (!evs.length) return [empty('Sin evidencias registradas para esta sección.')];
-    return evs.map(e => ({
+  /* ---------- Figuras (evidencias) ---------- */
+  function tamFigura(dim, maxW, maxH) {
+    if (!dim || !dim.w) return { fit: [maxW, maxH] };
+    let w = Math.min(maxW, dim.w * 0.6);          // no ampliar recortes pequeños
+    let h = w * dim.h / dim.w;
+    if (h > maxH) { h = maxH; w = h * dim.w / dim.h; }
+    return { width: w, height: h };
+  }
+  function figura(e, n, dims) {
+    const img = isImg(e.imagen)
+      ? { image: e.imagen, ...tamFigura(dims.get(e), CW - 14, 430), alignment: 'center', margin: [0, 5, 0, 5] }
+      : { text: 'Sin imagen adjunta.', italics: true, color: C.rojo, alignment: 'center', margin: [0, 18, 0, 18] };
+    return {
+      unbreakable: true, margin: [0, 4, 0, 16],
       stack: [
-        { text: `${v(e.id)} — ${v(e.titulo)}`, bold: true, fontSize: 10, margin: [0, 4, 0, 2] },
-        isImg(e.imagen) ? { image: e.imagen, fit: [500, 300], alignment: 'center', margin: [0, 2, 0, 4] } : { text: '[Sin imagen adjunta]', italics: true, color: '#c0392b' },
-        { text: [{ text: 'Descripción: ', bold: true }, v(e.descripcion)], style: 'small' },
-        { text: [{ text: 'Referencia: ', bold: true }, v(e.referencia)], style: 'small' },
-        { text: [{ text: 'Qué demuestra: ', bold: true }, v(e.analisis)], style: 'small', margin: [0, 0, 0, 10] }
-      ],
-      unbreakable: true
-    }));
+        {
+          columns: [
+            { width: 'auto', table: { body: [[{ text: v(e.id), bold: true, color: '#ffffff', fontSize: 9, margin: [3, 1, 3, 0] }]] }, layout: { fillColor: () => C.rojo, hLineWidth: () => 0, vLineWidth: () => 0 } },
+            { width: '*', text: v(e.titulo), bold: true, color: C.navy, fontSize: 11, margin: [7, 1, 0, 0] }
+          ]
+        },
+        { text: [{ text: 'Referencia: ', bold: true }, v(e.referencia)], fontSize: 9, color: C.gris, margin: [0, 3, 0, 5] },
+        { table: { widths: ['*'], body: [[img]] }, layout: { hLineColor: () => C.linea, vLineColor: () => C.linea, hLineWidth: () => 0.6, vLineWidth: () => 0.6 } },
+        { text: `Figura ${n}. ${v(e.titulo)}`, style: 'caption' },
+        { text: [{ text: 'Descripción. ', bold: true, color: C.navy }, ...jt(e.descripcion)], style: 'p' },
+        { text: [{ text: 'Qué demuestra. ', bold: true, color: C.navy }, ...jt(e.analisis)], style: 'p', margin: [0, 0, 0, 0] }
+      ]
+    };
   }
 
-  function ganttTable(A, S) {
+  /* ---------- Cronograma ---------- */
+  function cronograma(A, S) {
     const g = A.gantt(S);
-    if (!g) return empty('Sin tareas con fechas.');
-    const color = { 'Administración': ROJO, 'Desarrollo': '#2563eb', 'Auditoría': '#1f8a4c' };
-    const body = [[{ text: 'Tarea', style: 'th' }, ...g.units.map(u => ({ text: u.label, style: 'th', fontSize: 6, alignment: 'center' }))]];
+    if (!g) return vacio('Sin tareas con fechas.');
+    const body = [[{ text: 'Tarea', style: 'th' }, ...g.units.map(u => ({ text: u.label, style: 'th', fontSize: 6.5, alignment: 'center' }))]];
     g.rows.forEach(r => body.push([
-      { text: `${r.tarea.id} ${r.tarea.nombre}`, fontSize: 7 },
-      ...r.cells.map(c => ({ text: '', fillColor: c ? (color[r.tarea.rol] || ROJO) : null }))
+      { text: `${r.tarea.id}  ${r.tarea.nombre}`, fontSize: 7.5 },
+      ...r.cells.map(c => ({ text: '', fillColor: c ? (ROL_COLOR[r.tarea.rol] || C.rojo) : null }))
     ]));
     return {
       stack: [
-        { table: { headerRows: 1, widths: [150, ...g.units.map(() => '*')], body }, layout: { hLineColor: () => '#dde3ea', vLineColor: () => '#dde3ea' } },
-        { text: [{ text: '■ ', color: ROJO }, 'Administración   ', { text: '■ ', color: '#2563eb' }, 'Desarrollo   ', { text: '■ ', color: '#1f8a4c' }, 'Auditoría'], fontSize: 8, margin: [0, 4, 0, 10] }
+        {
+          table: { headerRows: 1, widths: [170, ...g.units.map(() => '*')], body },
+          layout: {
+            fillColor: (i, node, col) => (i === 0 ? C.navy : null),
+            hLineColor: () => C.linea, vLineColor: () => C.linea, hLineWidth: () => 0.5, vLineWidth: () => 0.5,
+            paddingTop: () => 2.5, paddingBottom: () => 2.5
+          }
+        },
+        {
+          text: Object.entries(ROL_COLOR).flatMap(([rol, col]) => [{ text: '■ ', color: col }, rol + '     ']),
+          fontSize: 8.5, color: C.gris, margin: [0, 5, 0, 14]
+        }
       ]
     };
   }
 
   /* ---------- Documento ---------- */
-  function build() {
+  function build(dims, fuente) {
     const A = window.APP; const S = A.state(); const st = A.stats(S); const P = S.proyecto;
-    const ahora = new Date().toLocaleString('es-CL');
+    dims = dims || new Map();
+    const ahora = new Date().toLocaleString('es-CL', { dateStyle: 'long', timeStyle: 'short' });
     const pr = S.problematica; const inf = S.infraestructura;
     const c = [];
 
+    // Numeración de figuras en el orden en que aparecen en el documento.
+    const figN = new Map(); let nFig = 0;
+    A.OPT.seccionEv.forEach(sec => S.evidencias.filter(e => e.seccion === sec).forEach(e => figN.set(e, ++nFig)));
+    const refEv = ids => A.refs(ids).map(id => {
+      const e = S.evidencias.find(x => x.id === id);
+      return e && figN.has(e) ? `${id} (Figura ${figN.get(e)})` : id;
+    }).join(', ') || '—';
+    // El título se mantiene en la misma página que el primer bloque que lo sigue.
+    const conTitulo = (titulo, bloques) => (bloques.length
+      ? [{ unbreakable: true, stack: [titulo, bloques[0]] }, ...bloques.slice(1)]
+      : [titulo, vacio()]);
+    const figuras = (sec, titulo) => {
+      const evs = S.evidencias.filter(e => e.seccion === sec);
+      return evs.length ? conTitulo(h2(titulo), evs.map(e => figura(e, figN.get(e), dims))) : [];
+    };
+
     /* 0. Portada */
     c.push(
-      { text: v(P.asignatura), alignment: 'center', color: '#6b7785', margin: [0, 60, 0, 6] },
-      { text: v(P.carrera), alignment: 'center', color: '#6b7785', margin: [0, 0, 0, 40] },
-      { text: v(P.titulo), style: 'title' },
-      { text: v(P.caso), alignment: 'center', fontSize: 13, color: ROJO, margin: [0, 6, 0, 50] },
+      { text: [P.institucion, P.sede ? 'Sede ' + P.sede : ''].filter(Boolean).join('  ·  ').toUpperCase() || ' ', color: '#c9d3e0', fontSize: 9.5, bold: true, characterSpacing: 1.6, margin: [0, 4, 0, 0] },
+      { text: v(P.asignatura), color: '#ffffff', fontSize: 12, margin: [0, 34, 0, 10] },
+      { text: v(P.titulo), color: '#ffffff', fontSize: 25, bold: true },
+      { text: v(P.caso), color: '#f7b6c2', fontSize: 13, margin: [0, 12, 0, 0] },
       {
-        table: {
-          widths: [150, '*'],
-          body: [
-            ['Estudiante', v(P.estudiante)], ['Número de lista', v(P.nn)], ['Docente', v(P.docente)], ['Sede', v(P.sede)],
-            ['Fecha de generación', ahora], ['URL del sistema', v(P.urlSistema)], ['URL del repositorio', v(P.urlRepo)],
-            ['URL de la aplicación del caso', v(P.urlApp)]
-          ].map(r => [{ text: r[0], bold: true }, r[1]])
-        },
-        layout: 'lightHorizontalLines', fontSize: 10, margin: [40, 0, 40, 0]
+        absolutePosition: { x: M[0], y: 352 },
+        stack: [
+          { text: 'DOCUMENTO TÉCNICO DEL PROYECTO', fontSize: 8.5, bold: true, color: C.rojo, characterSpacing: 1.2, margin: [0, 0, 0, 8] },
+          {
+            table: {
+              widths: [150, '*'],
+              body: [
+                ['Estudiante', v(P.estudiante)], ['Número de lista', v(P.nn)], ['Carrera', v(P.carrera)],
+                ['Docente', v(P.docente)], ['Fecha de generación', ahora],
+                ['URL del sistema', link(P.urlSistema)], ['URL del repositorio', link(P.urlRepo)],
+                ['URL de la aplicación del caso', link(P.urlApp)]
+              ].map(([k, val]) => [
+                { text: k.toUpperCase(), fontSize: 7.5, bold: true, color: C.gris, characterSpacing: 0.6, margin: [0, 5, 0, 4] },
+                Object.assign({ fontSize: 11, color: C.tinta, margin: [0, 3, 0, 3] }, typeof val === 'object' ? val : { text: val })
+              ])
+            },
+            layout: { hLineWidth: (i, node) => (i === 0 ? 0 : 0.6), vLineWidth: () => 0, hLineColor: () => C.linea, paddingLeft: () => 0 }
+          }
+        ]
       },
-      { text: 'Documento generado automáticamente por el sistema de gestión a partir de los datos registrados.', alignment: 'center', italics: true, fontSize: 8, color: '#6b7785', margin: [0, 60, 0, 0] }
+      {
+        absolutePosition: { x: M[0], y: 712 },
+        text: 'Documento generado automáticamente por el sistema de gestión a partir de los datos registrados.',
+        fontSize: 8.5, italics: true, color: C.claro
+      }
     );
 
     /* Índice e introducción */
-    c.push({ toc: { title: { text: 'Índice', style: 'h1' } }, pageBreak: 'before' });
+    c.push({ stack: [{ text: 'Índice', style: 'h1' }, regla()], pageBreak: 'before' },
+      { toc: { textMargin: [0, 2, 0, 2], numberStyle: { color: C.gris } } });
     c.push(h1('Introducción'), p(P.introduccion), h3('Alcance'), p(P.alcance));
 
     /* 1. Planificación */
     c.push(h1('1. Planificación y gestión'));
-    c.push(h2('1.1 Hitos'), table(['ID', 'Hito', 'Descripción', 'Inicio', 'Término', 'Avance'],
-      S.hitos.map(h => { const x = st.hitos.find(y => y.id === h.id) || {}; return [h.id, h.nombre, h.descripcion, A.fmtDate(h.inicio), A.fmtDate(h.termino), `${x.avance || 0}% (${x.completadas || 0}/${x.total || 0})`]; }),
-      [28, 90, '*', 52, 52, 55]));
+    c.push(h2('1.1 Hitos'), tabla(['ID', 'Hito', 'Descripción', 'Inicio', 'Término', 'Avance'],
+      S.hitos.map(h => {
+        const x = st.hitos.find(y => y.id === h.id) || {};
+        return [{ text: v(h.id), bold: true }, h.nombre, h.descripcion, A.fmtDate(h.inicio), A.fmtDate(h.termino), `${x.avance || 0} % (${x.completadas || 0}/${x.total || 0})`];
+      }), [28, 96, '*', 54, 54, 62]));
     c.push(h2('1.2 Tareas por rol'));
     A.OPT.rol.forEach(rol => {
       const ts = S.tareas.filter(t => t.rol === rol);
-      c.push(h3(`${rol} (${ts.length})`), table(['ID', 'Hito', 'Tarea', 'Responsable', 'Inicio', 'Término', 'Dependencia', 'Estado'],
-        ts.map(t => [t.id, t.hito, t.nombre, t.responsable, A.fmtDate(t.inicio), A.fmtDate(t.termino), t.dependencia, t.estado]),
-        [24, 22, '*', 70, 46, 46, 44, 46], 7.5));
+      c.push(h3(`${rol} (${ts.length} ${ts.length === 1 ? 'tarea' : 'tareas'})`), tabla(['ID', 'Hito', 'Tarea', 'Responsable', 'Inicio', 'Término', 'Dep.', 'Estado'],
+        ts.map(t => [{ text: v(t.id), bold: true }, t.hito, t.nombre, t.responsable, A.fmtDate(t.inicio), A.fmtDate(t.termino), t.dependencia, estado(t.estado)]),
+        [26, 24, '*', 72, 48, 48, 30, 56], 8.5));
     });
-    c.push(h2('1.3 Cronograma'), ganttTable(A, S));
-    c.push(h2('1.4 Avance'), table(['Indicador', 'Valor'], [
-      ['Avance del proyecto', `${st.avance}% (${st.tareas['Completada']} de ${st.totalTareas} tareas completadas)`],
+    c.push(h2('1.3 Cronograma'), cronograma(A, S));
+    c.push(...conTitulo(h2('1.4 Avance'), [kpis([
+      ['Avance', `${st.avance} %`, `${st.tareas['Completada']} de ${st.totalTareas} tareas`],
+      ['Controles NIST', `${st.ctrlImpl}/${st.totalControles}`, 'implementados o heredados'],
+      ['Pruebas', `${st.pruebas['Aprobada']}/${st.totalPruebas}`, `${st.pruebas['Fallida']} fallidas · ${st.pruebas['Pendiente']} pendientes`],
+      ['Riesgos residuales', String(st.totalRiesgos), A.OPT.nivel.map(n => `${st.riesgos[n]} ${n.toLowerCase()}`).join(' · ')]
+    ]), tabla(['Indicador', 'Valor'], [
       ['Tareas por estado', A.OPT.estadoTarea.map(e => `${e}: ${st.tareas[e]}`).join(' · ')],
-      ['Controles implementados', `${st.ctrlImpl} de ${st.totalControles}`],
-      ['Pruebas', A.OPT.estadoPrueba.map(e => `${e}: ${st.pruebas[e]}`).join(' · ')],
-      ['Riesgos residuales', A.OPT.nivel.map(e => `${e}: ${st.riesgos[e]}`).join(' · ')],
-      ['Trazabilidad requerimiento → control', `${st.trazabilidad}%`],
-      ['Cobertura de requerimientos por pruebas', `${st.cobertura}%`]
-    ], [170, '*'], 9));
-    c.push(...evidencias(S, 'Planificación'));
+      ['Tareas por rol', A.OPT.rol.map(r => `${r}: ${st.porRol[r]}`).join(' · ')],
+      ['Hallazgos', A.OPT.claseHallazgo.map(h => `${h}: ${st.hallazgos[h]}`).join(' · ')],
+      ['Trazabilidad requerimiento → control NIST', `${st.trazabilidad} %`],
+      ['Cobertura de requerimientos por pruebas', `${st.cobertura} %`],
+      ['Registros de bitácora y evidencias', `${st.bitacora} configuraciones · ${st.evidencias} evidencias`]
+    ].map(([k, val]) => [{ text: k, bold: true }, val]), [190, '*'], 9.5)]));
+    c.push(...figuras('Planificación', '1.5 Evidencias de planificación'));
 
     /* 2. Problemática */
     c.push(h1('2. Problemática y requerimientos'));
     c.push(h2('2.1 Contexto'), p(pr.contexto));
-    c.push(h3('Actores'), table(['Actor', 'Rol / interés', 'Impacto'], pr.actores.map(a => [a.nombre, a.descripcion, a.impacto]), [90, '*', '*']));
+    c.push(h3('Actores'), tabla(['Actor', 'Rol / interés', 'Impacto'], pr.actores.map(a => [{ text: v(a.nombre), bold: true }, a.descripcion, a.impacto]), [96, '*', '*']));
     c.push(h3('Procesos afectados'), ul(pr.procesos), h3('Necesidades críticas'), ul(pr.necesidades));
-    c.push(h2('2.2 Características clave'), table(['ID', 'Característica', 'Descripción', 'Decisión de diseño'],
-      pr.caracteristicas.map(x => [x.id, x.titulo, x.descripcion, x.decision]), [22, 90, '*', '*']));
+    c.push(h2('2.2 Características clave'), tabla(['ID', 'Característica', 'Descripción', 'Decisión de diseño'],
+      pr.caracteristicas.map(x => [{ text: v(x.id), bold: true }, { text: v(x.titulo), bold: true }, x.descripcion, x.decision]), [26, 92, '*', '*']));
     c.push(h2('2.3 Requerimientos'));
-    c.push(h3('Funcionales'), table(['ID', 'Descripción', 'Criterio de aceptación', 'Controles'],
-      S.requerimientos.filter(r => r.tipo === 'RF').map(r => [r.id, r.descripcion, r.criterio, r.controles]), [40, '*', '*', 60]));
-    c.push(h3('No funcionales'), table(['ID', 'Categoría', 'Descripción', 'Criterio de aceptación', 'Controles'],
-      S.requerimientos.filter(r => r.tipo === 'RNF').map(r => [r.id, r.categoria, r.descripcion, r.criterio, r.controles]), [40, 55, '*', '*', 60]));
-    c.push(h2('2.4 Dependencias'), table(['Dependencia', 'Descripción', 'Impacto en la arquitectura'], pr.dependencias.map(x => [x.nombre, x.descripcion, x.impacto]), [90, '*', '*']));
-    c.push(h2('2.5 Limitaciones'), table(['Tipo', 'Limitación', 'Impacto en la arquitectura'], pr.limitaciones.map(x => [x.tipo, x.descripcion, x.impacto]), [60, '*', '*']));
+    c.push(h3('Funcionales'), tabla(['ID', 'Descripción', 'Criterio de aceptación', 'Controles'],
+      S.requerimientos.filter(r => r.tipo === 'RF').map(r => [{ text: v(r.id), bold: true }, r.descripcion, r.criterio, r.controles]), [42, '*', '*', 64]));
+    c.push(h3('No funcionales'), tabla(['ID', 'Categoría', 'Descripción', 'Criterio de aceptación', 'Controles'],
+      S.requerimientos.filter(r => r.tipo === 'RNF').map(r => [{ text: v(r.id), bold: true }, r.categoria, r.descripcion, r.criterio, r.controles]), [44, 62, '*', '*', 64]));
+    c.push(h2('2.4 Dependencias'), tabla(['Dependencia', 'Descripción', 'Impacto en la arquitectura'], pr.dependencias.map(x => [{ text: v(x.nombre), bold: true }, x.descripcion, x.impacto]), [96, '*', '*']));
+    c.push(h2('2.5 Limitaciones'), tabla(['Tipo', 'Limitación', 'Impacto en la arquitectura'], pr.limitaciones.map(x => [{ text: v(x.tipo), bold: true }, x.descripcion, x.impacto]), [70, '*', '*']));
 
     /* 3. Alternativas cloud */
     c.push(h1('3. Alternativas cloud'));
     c.push(h2('3.1 Alternativas analizadas'));
-    S.proveedores.forEach(x => c.push(h3(x.nombre), p(x.servicio)));
+    if (S.proveedores.length) S.proveedores.forEach(x => c.push(h3(v(x.nombre)), p(x.servicio)));
+    else c.push(vacio());
     c.push(h2('3.2 Tabla comparativa'));
     if (S.proveedores.length) {
-      const w = Math.max(1, S.proveedores.length);
-      c.push(table(['Criterio', ...S.proveedores.map(x => x.nombre)],
-        A.CRITERIOS.map(([k, l]) => [{ text: l, bold: true }, ...S.proveedores.map(x => x[k])]), [75, ...Array(w).fill('*')], 7.5));
-    } else c.push(empty());
+      c.push(tabla(['Criterio', ...S.proveedores.map(x => x.nombre)],
+        A.CRITERIOS.map(([k, l]) => [{ text: l, bold: true }, ...S.proveedores.map(x => x[k])]), [82, ...S.proveedores.map(() => '*')], 8.5));
+    } else c.push(vacio());
     c.push(h2('3.3 Justificación de la selección'),
-      { text: [{ text: 'Proveedor seleccionado: ', bold: true }, v(S.seleccion.proveedor)], style: 'p' },
-      { text: [{ text: 'Requerimientos considerados: ', bold: true }, v(S.seleccion.requerimientos)], style: 'p' },
+      campo('Proveedor seleccionado:', S.seleccion.proveedor),
+      campo('Requerimientos considerados:', S.seleccion.requerimientos),
       p(S.seleccion.justificacion), h3('Gobierno TI y enfoque multicloud'), p(S.seleccion.gobiernoTI));
 
     /* 4. Controles NIST */
     c.push(h1('4. Controles NIST SP 800-53 Rev. 5'));
-    c.push(h2('4.1 Componentes con control de acceso'), table(['Componente', 'Tipo', 'Control de acceso', 'Rol protector'],
-      S.componentes.map(x => [x.nombre, x.tipo, x.controlAcceso, x.rolProtector]), [90, 55, '*', '*']));
-    c.push(h2('4.2 Controles seleccionados'), table(['Código', 'Control', 'Riesgo mitigado', 'Punto de aplicación', 'Capa', 'Req.', 'Estado'],
-      S.controles.map(x => [{ text: v(x.codigo), bold: true }, x.nombre, x.riesgo, x.punto, x.capa, x.requerimiento, x.estado]), [42, 60, '*', '*', 44, 38, 48], 7.5));
-    c.push(h2('4.3 Justificación de los controles'));
-    S.controles.forEach(x => c.push({
-      stack: [
-        { text: `${v(x.codigo)} — ${v(x.nombre)}`, bold: true, margin: [0, 4, 0, 2] },
-        { text: [{ text: 'Justificación NIST: ', bold: true }, v(x.justificacion)], style: 'small' },
-        { text: [{ text: 'Impacto: ', bold: true }, v(x.impacto)], style: 'small', margin: [0, 0, 0, 4] }
-      ], unbreakable: true
-    }));
+    c.push(h2('4.1 Componentes con control de acceso'), tabla(['Componente', 'Tipo', 'Control de acceso', 'Rol protector'],
+      S.componentes.map(x => [{ text: v(x.nombre), bold: true }, x.tipo, x.controlAcceso, x.rolProtector]), [92, 58, '*', '*']));
+    c.push(h2('4.2 Controles seleccionados'), tabla(['Código', 'Control', 'Riesgo mitigado', 'Punto de aplicación', 'Capa', 'Req.', 'Estado'],
+      S.controles.map(x => [{ text: v(x.codigo), bold: true }, x.nombre, x.riesgo, x.punto, x.capa, x.requerimiento, estado(x.estado)]), [44, 62, '*', '*', 50, 40, 58], 8.5));
+    c.push(h2('4.3 Justificación de los controles'), tabla(['Control', 'Justificación NIST', 'Impacto en la solución'],
+      S.controles.map(x => [{ stack: [{ text: v(x.codigo), bold: true, color: C.rojo }, { text: v(x.nombre), bold: true }] }, x.justificacion, x.impacto]),
+      [104, '*', '*'], 9));
     c.push(h2('4.4 Integración por capas'));
     A.OPT.capa.forEach(capa => {
       const cs = S.controles.filter(x => x.capa === capa);
-      c.push(h3(`Capa ${capa}`), cs.length ? ul(cs.map(x => `${x.codigo} ${x.nombre}: ${x.punto}`)) : empty('Sin controles en esta capa.'));
+      c.push(h3(`Capa ${capa.toLowerCase()} (${cs.length})`), cs.length
+        ? ul(cs.map(x => ({ text: [{ text: `${x.codigo} ${x.nombre}: `, bold: true }, v(x.punto)] })))
+        : vacio('Sin controles en esta capa.'));
     });
 
     /* 5. Implementación */
     c.push(h1('5. Implementación'));
-    c.push(h2('5.1 Topología'), { text: [{ text: 'Región: ', bold: true }, v(inf.region), '    ', { text: 'Zona de disponibilidad: ', bold: true }, v(inf.zona)], style: 'p' },
-      table(['Componente', 'Valor / configuración', 'Propósito'], inf.topologia.map(x => [x.componente, x.valor, x.proposito]), [90, '*', '*']));
-    c.push(h2('5.2 Security Groups'), table(['Security Group', 'Puerto', 'Protocolo', 'Origen', 'Propósito'],
-      inf.reglasSG.map(x => [x.sg, x.puerto, x.protocolo, x.origen, x.proposito]), [70, 40, 45, 90, '*']));
-    c.push(h2('5.3 Endurecimiento y bitácora de implementación'), table(['Fecha', 'Categoría', 'Configuración', 'Comando / archivo', 'Rol', 'Tarea', 'Control', 'Evid.'],
-      [...S.bitacora].sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(x => [A.fmtDate(x.fecha), x.categoria, x.configuracion,
-        { text: v(x.comando), font: 'Roboto', fontSize: 6.5 }, x.rol, x.tarea, x.control, x.evidencia]), [44, 44, '*', '*', 42, 26, 36, 26], 7));
-    if (S.bitacora.some(x => x.justificacion)) {
-      c.push(h3('Justificación de cada configuración'), ul(S.bitacora.filter(x => x.justificacion).map(x => `${A.fmtDate(x.fecha)} · ${x.configuracion}: ${x.justificacion}`)));
-    }
+    c.push(h2('5.1 Topología'), campo('Región:', inf.region), campo('Zona de disponibilidad:', inf.zona),
+      tabla(['Componente', 'Valor / configuración', 'Propósito'], inf.topologia.map(x => [{ text: v(x.componente), bold: true }, x.valor, x.proposito]), [96, '*', '*']));
+    c.push(h2('5.2 Security Groups'), tabla(['Security Group', 'Puerto', 'Protocolo', 'Origen', 'Propósito'],
+      inf.reglasSG.map(x => [{ text: v(x.sg), bold: true }, x.puerto, x.protocolo, x.origen, x.proposito]), [74, 46, 50, 96, '*']));
+    c.push(h2('5.3 Endurecimiento y bitácora de implementación'));
+    const bit = [...S.bitacora].sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+    if (bit.length) {
+      c.push({
+        table: {
+          headerRows: 1, dontBreakRows: true, widths: [70, '*'],
+          body: [[{ text: 'Fecha', style: 'th' }, { text: 'Configuración, comando o archivo aplicado y justificación', style: 'th' }],
+            ...bit.map(x => [
+              { stack: [{ text: A.fmtDate(x.fecha), bold: true, fontSize: 9.5 }, { text: v(x.categoria), fontSize: 8, color: C.rojo, bold: true, margin: [0, 2, 0, 0] }, { text: v(x.rol), fontSize: 8, color: C.gris }] },
+              {
+                stack: [
+                  { text: v(x.configuracion), bold: true, color: C.navy, fontSize: 9.5 },
+                  codigo(x.comando),
+                  x.justificacion ? { text: [{ text: 'Justificación: ', bold: true }, x.justificacion], fontSize: 9, margin: [0, 1, 0, 1] } : null,
+                  { text: `Responsable: ${v(x.responsable)} · Tarea: ${v(x.tarea)} · Control: ${v(x.control)} · Evidencia: ${refEv(x.evidencia)}`, fontSize: 8, color: C.gris }
+                ].filter(Boolean)
+              }
+            ])]
+        },
+        layout: {
+          fillColor: i => (i === 0 ? C.navy : (i % 2 === 0 ? C.zebra : null)),
+          hLineWidth: (i, node) => (i <= 1 || i === node.table.body.length ? 0 : 0.5), vLineWidth: () => 0, hLineColor: () => C.linea,
+          paddingLeft: () => 5, paddingRight: () => 5, paddingTop: () => 5, paddingBottom: () => 5
+        },
+        color: C.tinta, margin: [0, 2, 0, 14]
+      });
+    } else c.push(vacio());
     c.push(h2('5.4 Disponibilidad'), h3('Justificación de la zona de disponibilidad'), p(inf.justificacionZona),
-      table(['Acción', 'Detalle', 'Estado'], inf.disponibilidad.map(x => [x.accion, x.detalle, x.estado]), [100, '*', 55]));
-    c.push(h2('5.5 Evidencias de implementación'), ...evidencias(S, 'Implementación'));
+      tabla(['Acción', 'Detalle', 'Estado'], inf.disponibilidad.map(x => [{ text: v(x.accion), bold: true }, x.detalle, estado(x.estado)]), [110, '*', 64]));
+    c.push(...figuras('Implementación', '5.5 Evidencias de implementación'));
 
     /* 6. Validación */
     c.push(h1('6. Validación'));
-    c.push(h2('6.1 Pruebas ejecutadas'), table(['ID', 'Prueba', 'Resultado esperado', 'Resultado obtenido', 'Estado', 'Control', 'Req.'],
-      S.pruebas.map(x => [{ text: v(x.id), bold: true }, x.nombre, x.esperado, x.obtenido, x.estado, x.control, x.requerimiento]), [22, 70, '*', '*', 42, 48, 42], 7.5));
-    S.pruebas.forEach(x => c.push({
-      stack: [
-        { text: `${v(x.id)} — ${v(x.nombre)}`, bold: true, margin: [0, 6, 0, 2] },
-        { text: [{ text: 'Objetivo: ', bold: true }, v(x.objetivo)], style: 'small' },
-        { text: 'Comando ejecutado:', bold: true, style: 'small' },
-        { table: { widths: ['*'], body: [[{ text: v(x.comando), fontSize: 7.5, color: '#1f2933' }]] }, layout: { fillColor: () => '#f4f6f9', hLineColor: () => '#dde3ea', vLineColor: () => '#dde3ea' }, margin: [0, 1, 0, 2] },
-        { text: [{ text: 'Esperado: ', bold: true }, v(x.esperado), '   ', { text: 'Obtenido: ', bold: true }, v(x.obtenido)], style: 'small' },
-        { text: [{ text: 'Estado: ', bold: true }, v(x.estado), '   ', { text: 'Control NIST: ', bold: true }, v(x.control), '   ', { text: 'Evidencia: ', bold: true }, v(x.evidencia)], style: 'small' },
-        { text: [{ text: 'Interpretación: ', bold: true }, v(x.interpretacion)], style: 'small', margin: [0, 0, 0, 4] }
-      ], unbreakable: true
-    }));
-    c.push(h2('6.2 Verificación de controles'), table(['Control', 'Nombre', 'Estado del control', 'Pruebas que lo verifican', 'Resultado'],
+    c.push(h2('6.1 Resumen de pruebas'), tabla(['ID', 'Prueba', 'Estado', 'Control NIST', 'Req.', 'Evidencia'],
+      S.pruebas.map(x => [{ text: v(x.id), bold: true }, x.nombre, estado(x.estado), x.control, x.requerimiento, refEv(x.evidencia)]), [24, '*', 54, 72, 72, 86], 8.5));
+    c.push(...conTitulo(h2('6.2 Detalle de las pruebas'), S.pruebas.map(x => ficha(v(x.nombre), v(x.id), [
+      ['Objetivo', x.objetivo], ['Comando', codigo(x.comando)], ['Esperado', x.esperado], ['Obtenido', x.obtenido],
+      ['Estado', estado(x.estado)], ['Control NIST', x.control], ['Requerimiento', x.requerimiento],
+      ['Evidencia', refEv(x.evidencia)], ['Interpretación', x.interpretacion]
+    ], ESTADO_COLOR[x.estado] || C.navy))));
+    c.push(h2('6.3 Verificación de controles'), tabla(['Control', 'Nombre', 'Estado', 'Pruebas', 'Resultado'],
       S.controles.map(ctrl => {
         const ps = S.pruebas.filter(x => A.refs(x.control).includes(ctrl.codigo));
         const res = ps.length ? ps.map(x => `${x.id}: ${x.estado}`).join(', ') : 'Sin prueba asociada';
-        return [{ text: v(ctrl.codigo), bold: true }, ctrl.nombre, ctrl.estado, ps.map(x => x.id).join(', '), res];
-      }), [44, '*', 60, 70, 100], 7.5));
-    c.push(h2('6.3 Hallazgos y contraste con NIST'), table(['ID', 'Clasificación', 'Descripción', 'Req.', 'Control NIST', 'Riesgo / impacto', 'Corrección'],
-      S.hallazgos.map(x => [{ text: v(x.id), bold: true }, x.clase, x.descripcion, x.requerimiento, x.control, `${v(x.riesgo)}\nImpacto: ${v(x.impacto)}`, x.correccion]),
-      [30, 46, '*', 34, 40, '*', '*'], 7));
-    c.push(h2('6.4 Evidencias de validación'), ...evidencias(S, 'Validación'));
+        return [{ text: v(ctrl.codigo), bold: true }, ctrl.nombre, estado(ctrl.estado), ps.map(x => x.id).join(', '), res];
+      }), [52, '*', 68, 62, 120], 8.5));
+    c.push(h2('6.4 Hallazgos y contraste con NIST'), tabla(['ID', 'Hallazgo', 'Req. / control', 'Riesgo e impacto', 'Corrección o mejora'],
+      S.hallazgos.map(x => [
+        { stack: [{ text: v(x.id), bold: true }, { text: v(x.clase), fontSize: 7.5, color: C.rojo, bold: true }] },
+        x.descripcion, `${v(x.requerimiento)}\n${v(x.control)}`, `${v(x.riesgo)}\nImpacto: ${v(x.impacto)}`, x.correccion
+      ]), [50, '*', 56, '*', '*'], 8.5));
+    c.push(...figuras('Validación', '6.5 Evidencias de validación'));
 
     /* 7. Evaluación final */
     c.push(h1('7. Evaluación final'));
-    c.push(h2('7.1 Análisis CIA'), table(['Dimensión', 'Controles', 'Pruebas', 'Análisis', 'Impacto operativo'],
-      S.cia.map(x => [{ text: v(x.dimension), bold: true }, x.controles, x.pruebas, x.analisis, x.impacto]), [62, 60, 40, '*', '*'], 7.5));
-    c.push(h2('7.2 Riesgos residuales'), table(['ID', 'Riesgo', 'Prob.', 'Impacto', 'Nivel', 'Impacto en continuidad', 'Tratamiento'],
-      S.riesgos.map(x => [{ text: v(x.id), bold: true }, x.descripcion, x.probabilidad, x.impacto, x.nivel, x.continuidad, x.tratamiento]), [30, '*', 30, 34, 30, '*', '*'], 7.5));
-    c.push(h2('7.3 Coherencia con Gobierno TI'), table(['Eje', 'Implementado', 'Evidencia', 'Referencia', 'Brecha'],
-      S.gobiernoTI.map(x => [{ text: v(x.eje), bold: true }, x.implementado, x.evidencia, x.referencia, x.brecha]), [52, '*', 55, 70, '*'], 7.5));
-    c.push(h2('7.4 Acciones de mejora'), table(['ID', 'Acción', 'Control NIST', 'Eje', 'Prioridad', 'Estado', 'Impacto'],
-      S.mejoras.map(x => [{ text: v(x.id), bold: true }, x.accion, x.control, x.eje, x.prioridad, x.estado, x.impacto]), [30, '*', 50, 46, 38, 46, '*'], 7.5));
-    c.push(...evidencias(S, 'Evaluación'));
+    c.push(h2('7.1 Análisis CIA'), tabla(['Dimensión', 'Controles', 'Pruebas', 'Análisis', 'Impacto operativo'],
+      S.cia.map(x => [{ text: v(x.dimension), bold: true }, x.controles, x.pruebas, x.analisis, x.impacto]), [66, 66, 44, '*', '*'], 8.5));
+    c.push(h2('7.2 Riesgos residuales'), tabla(['ID', 'Riesgo', 'Prob.', 'Impacto', 'Nivel', 'Impacto en continuidad', 'Tratamiento'],
+      S.riesgos.map(x => [{ text: v(x.id), bold: true }, x.descripcion, x.probabilidad, x.impacto, estado(x.nivel), x.continuidad, x.tratamiento]), [32, '*', 36, 40, 36, '*', '*'], 8.5));
+    c.push(h2('7.3 Coherencia con Gobierno TI'), tabla(['Eje', 'Implementado', 'Evidencia', 'Referencia', 'Brecha'],
+      S.gobiernoTI.map(x => [{ text: v(x.eje), bold: true }, x.implementado, x.evidencia, x.referencia, x.brecha]), [58, '*', 62, 70, '*'], 8.5));
+    c.push(h2('7.4 Acciones de mejora'), tabla(['ID', 'Acción', 'Control', 'Eje', 'Prioridad', 'Estado', 'Impacto'],
+      S.mejoras.map(x => [{ text: v(x.id), bold: true }, x.accion, x.control, x.eje, estado(x.prioridad), estado(x.estado), x.impacto]), [34, '*', 54, 52, 46, 50, '*'], 8.5));
+    c.push(...figuras('Evaluación', '7.5 Evidencias de la evaluación'));
 
     /* Conclusiones y referencias */
     c.push(h1('Conclusiones'), p(P.conclusiones));
-    c.push(h1('Referencias'), ul(P.referencias));
+    c.push(h1('Referencias'), P.referencias && P.referencias.length
+      ? { ol: P.referencias.map(x => ({ text: v(x), style: 'li', alignment: 'left', margin: [0, 0, 0, 4] })), margin: [6, 0, 0, 0] }
+      : vacio());
 
     return {
       pageSize: 'LETTER',
-      pageMargins: [45, 50, 45, 55],
-      info: { title: `${v(P.titulo)} — ${v(P.estudiante)}`, author: v(P.estudiante), subject: v(P.asignatura) },
-      header: (page) => (page === 1 ? null : { text: `${v(P.asignatura)} · ${v(P.caso)}`, fontSize: 7.5, color: '#6b7785', margin: [45, 22, 45, 0] }),
-      footer: (page, pages) => (page === 1 ? null : {
-        columns: [{ text: `${v(P.estudiante)} · N° de lista ${v(P.nn)} · Generado ${ahora}`, fontSize: 7.5, color: '#6b7785' },
-          { text: `Página ${page} de ${pages}`, alignment: 'right', fontSize: 7.5, color: '#6b7785' }],
-        margin: [45, 20, 45, 0]
+      pageMargins: M,
+      info: {
+        title: `${v(P.titulo)} — ${v(P.estudiante)}`, author: v(P.estudiante), subject: `${v(P.asignatura)} · ${v(P.caso)}`,
+        keywords: 'AWS, NIST SP 800-53, seguridad cloud', creator: `Sistema de gestión ti3062-${v(P.nn)}${fuente ? ' · ' + fuente : ''}`
+      },
+      background: (page, size) => (page === 1 ? {
+        canvas: [
+          { type: 'rect', x: 0, y: 0, w: size.width, h: 316, color: C.navy },
+          { type: 'rect', x: 0, y: 316, w: size.width, h: 6, color: C.rojo }
+        ]
+      } : null),
+      header: page => (page === 1 ? null : {
+        margin: [M[0], 28, M[2], 0],
+        table: {
+          widths: ['*', 'auto'],
+          body: [[{ text: v(P.asignatura), fontSize: 8, color: C.gris }, { text: `ti3062-${v(P.nn)} · ${v(P.estudiante)}`, fontSize: 8, color: C.gris, alignment: 'right' }]]
+        },
+        layout: { hLineWidth: i => (i === 1 ? 0.6 : 0), vLineWidth: () => 0, hLineColor: () => C.linea, paddingLeft: () => 0, paddingRight: () => 0, paddingBottom: () => 5 }
       }),
+      footer: (page, pages) => (page === 1 ? null : {
+        margin: [M[0], 22, M[2], 0],
+        columns: [
+          { text: `Generado el ${ahora}`, fontSize: 8, color: C.claro },
+          { text: [{ text: 'Página ', color: C.claro }, { text: String(page), bold: true, color: C.gris }, { text: ` de ${pages}`, color: C.claro }], fontSize: 8, alignment: 'right' }
+        ]
+      }),
+      pageBreakBefore: (node, siguientes) => !!node.headlineLevel && siguientes.length === 0,
       content: c,
       styles: {
-        title: { fontSize: 22, bold: true, alignment: 'center' },
-        h1: { fontSize: 16, bold: true, color: ROJO, margin: [0, 0, 0, 10] },
-        h2: { fontSize: 12.5, bold: true, margin: [0, 10, 0, 5] },
-        h3: { fontSize: 10.5, bold: true, color: '#374151', margin: [0, 6, 0, 3] },
-        p: { fontSize: 10, lineHeight: 1.25, margin: [0, 0, 0, 6], alignment: 'justify' },
-        small: { fontSize: 8.5, lineHeight: 1.2, margin: [0, 0, 0, 1] },
-        th: { bold: true, fontSize: 8, color: '#374151' }
+        h1: { fontSize: 18, bold: true, color: C.navy },
+        h2: { fontSize: 13, bold: true, color: C.navy, margin: [0, 12, 0, 6] },
+        h3: { fontSize: 11, bold: true, color: C.rojo, margin: [0, 6, 0, 4] },
+        p: { fontSize: 11, alignment: 'justify', margin: [0, 0, 0, 7] },
+        li: { fontSize: 11, alignment: 'justify', margin: [0, 0, 0, 2] },
+        th: { bold: true, fontSize: 8.5, color: '#ffffff' },
+        caption: { fontSize: 9, italics: true, color: C.gris, alignment: 'center', margin: [0, 4, 0, 6] }
       },
-      defaultStyle: { font: 'Roboto', fontSize: 9 }
+      defaultStyle: { font: 'Arial', fontSize: 11, lineHeight: 1, color: C.tinta }
     };
+  }
+
+  /* ---------- Fuentes: Arial del equipo o Liberation Sans ---------- */
+  const ROBOTO = { normal: 'Roboto-Regular.ttf', bold: 'Roboto-Medium.ttf', italics: 'Roboto-Italic.ttf', bolditalics: 'Roboto-MediumItalic.ttf' };
+  const ARCH = { normal: 'Arial-Regular.ttf', bold: 'Arial-Bold.ttf', italics: 'Arial-Italic.ttf', bolditalics: 'Arial-BoldItalic.ttf' };
+  const LOCAL = { normal: 'ArialMT', bold: 'Arial-BoldMT', italics: 'Arial-ItalicMT', bolditalics: 'Arial-BoldItalicMT' };
+  const RESPALDO = {
+    normal: 'fonts/LiberationSans-Regular.ttf', bold: 'fonts/LiberationSans-Bold.ttf',
+    italics: 'fonts/LiberationSans-Italic.ttf', bolditalics: 'fonts/LiberationSans-BoldItalic.ttf'
+  };
+  let fuentes = null;
+  const conPlazo = (promesa, ms) => Promise.race([promesa, new Promise((_, rej) => setTimeout(() => rej(new Error('plazo')), ms))]);
+
+  // Se llama dentro del clic, antes de cualquier await: el navegador exige un gesto del usuario para pedir permiso.
+  function pedirArialLocal() {
+    if (fuentes || typeof window.queryLocalFonts !== 'function') return null;
+    try { return window.queryLocalFonts({ postscriptNames: Object.values(LOCAL) }); } catch (e) { return null; }
+  }
+
+  async function cargarFuentes(promesaLocal) {
+    if (fuentes) return fuentes;
+    if (promesaLocal) {
+      try {
+        const lista = await conPlazo(promesaLocal, 20000);
+        const porNombre = {}; lista.forEach(f => { porNombre[f.postscriptName] = f; });
+        if (Object.values(LOCAL).every(n => porNombre[n])) {
+          const vfs = {};
+          for (const [k, ps] of Object.entries(LOCAL)) vfs[ARCH[k]] = new Uint8Array(await (await porNombre[ps].blob()).arrayBuffer());
+          return (fuentes = { vfs, nombre: 'Arial' });
+        }
+      } catch (e) { /* sin permiso o sin Arial: se usa el respaldo */ }
+    }
+    try {
+      const vfs = {};
+      await Promise.all(Object.entries(RESPALDO).map(async ([k, url]) => {
+        const r = await fetch(url); if (!r.ok) throw new Error(url);
+        vfs[ARCH[k]] = new Uint8Array(await r.arrayBuffer());
+      }));
+      return (fuentes = { vfs, nombre: 'Liberation Sans (métricas de Arial)' });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function medirImagenes(S) {
+    const dims = new Map();
+    return Promise.all(S.evidencias.filter(e => isImg(e.imagen)).map(e => new Promise(res => {
+      const im = new Image();
+      im.onload = () => { dims.set(e, { w: im.naturalWidth, h: im.naturalHeight }); res(); };
+      im.onerror = () => res();
+      im.src = e.imagen;
+    }))).then(() => dims);
   }
 
   function fileName() {
     const P = window.APP.state().proyecto;
     const ap = String(P.estudiante || 'Estudiante').trim().split(/\s+/).slice(-2).join('_')
       .normalize('NFD').replace(/[̀-ͯ]/g, '');
-    return `TI3062_Informe_${P.nn || 'NN'}_${ap}.pdf`;
+    return `TI3062_U4_ES07_Informe_${ap}.pdf`;
   }
 
-  window.generarPDF = function () {
+  async function documento(promesaLocal) {
+    const [f, dims] = await Promise.all([cargarFuentes(promesaLocal), medirImagenes(window.APP.state())]);
+    const fonts = { Roboto: Object.assign({}, (window.pdfMake.fonts && window.pdfMake.fonts.Roboto) || ROBOTO) };
+    const vfs = Object.assign({}, window.pdfMake.vfs);
+    fonts.Arial = f ? Object.assign({}, ARCH) : Object.assign({}, fonts.Roboto);
+    if (f) Object.assign(vfs, f.vfs);
+    return { def: build(dims, f ? f.nombre : 'Roboto'), fonts, vfs, fuente: f ? f.nombre : 'Roboto' };
+  }
+
+  let ocupado = false;
+  window.generarPDF = async function () {
     if (!window.pdfMake) { alert('No se pudo cargar la librería de PDF. Revisa tu conexión a Internet y recarga la página.'); return; }
+    if (ocupado) return;
+    ocupado = true;
+    const promesaLocal = pedirArialLocal();
+    const aviso = window.APP && window.APP.toast;
+    if (aviso) aviso('Generando el PDF…');
     try {
-      window.pdfMake.createPdf(build()).download(fileName());
+      const d = await documento(promesaLocal);
+      window.pdfMake.createPdf(d.def, null, d.fonts, d.vfs).download(fileName());
+      if (aviso) aviso(`PDF generado · ${d.fuente} · 11 pt`);
     } catch (e) {
-      console.error(e); alert('Error al generar el PDF: ' + e.message);
+      console.error(e); alert('Error al generar el PDF: ' + (e && e.message ? e.message : e));
+    } finally {
+      ocupado = false;
     }
   };
   window.PDF_BUILD = build;
+  window.PDF_DOC = documento;
+  window.PDF_FILENAME = fileName;
 })();

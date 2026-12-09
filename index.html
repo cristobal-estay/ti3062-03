@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sistema de gestión del proyecto · TI3062</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <meta name="description" content="Sistema web de gestión, planificación y generación automática del documento técnico del Proyecto Integrador Cloud (TI3062).">
+  <meta name="theme-color" content="#14213d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c8102e'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='28' text-anchor='middle' fill='white'%3ETI%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css?v=20261209">
 </head>
 <body>
   <aside id="sidebar">
@@ -15,6 +21,7 @@
         <small id="brandSub"></small>
       </div>
     </div>
+    <div class="nav-label">Módulos</div>
     <nav id="nav"></nav>
     <div class="side-foot">
       <div id="origin"></div>
@@ -24,10 +31,15 @@
 
   <main>
     <header class="topbar">
-      <h1 id="moduleTitle"></h1>
+      <div class="title-wrap">
+        <p class="crumb" id="crumb"></p>
+        <h1 id="moduleTitle"></h1>
+      </div>
       <div class="actions">
-        <button id="btnExport" class="btn">Exportar JSON</button>
-        <button id="btnPdf" class="btn primary">Generar PDF</button>
+        <button id="btnExport" class="btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5zM19 9h-4V3H9v6H5l7 7z"/></svg>Exportar JSON</button>
+        <button id="btnPdf" class="btn primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h5v2H8z"/></svg>Generar PDF</button>
       </div>
     </header>
     <section id="view"></section>
@@ -45,11 +57,11 @@
   </dialog>
 
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
-  <div id="toast"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.12/build/pdfmake.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.12/build/vfs_fonts.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/pdf.js"></script>
+  <script src="js/app.js?v=20261209"></script>
+  <script src="js/pdf.js?v=20261209"></script>
 </body>
 </html>

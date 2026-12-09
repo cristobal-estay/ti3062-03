@@ -13,7 +13,7 @@ const DB_KEY = 'proyecto';
 /* ---------- Estructura vacía del proyecto ---------- */
 const EMPTY = () => ({
   proyecto: {
-    estudiante: '', nn: '', titulo: '', caso: '', asignatura: '', carrera: '', docente: '', sede: '',
+    estudiante: '', nn: '', titulo: '', caso: '', institucion: '', asignatura: '', carrera: '', docente: '', sede: '',
     urlSistema: '', urlRepo: '', urlApp: '', introduccion: '', alcance: '', conclusiones: '', referencias: []
   },
   hitos: [], tareas: [],
@@ -200,7 +200,7 @@ const MODULES = [
       {
         obj: 'proyecto', title: 'Identificación (portada del documento)', fields: [
           F('estudiante', 'Estudiante'), F('nn', 'N° de lista (NN)'), F('carrera', 'Carrera'), F('asignatura', 'Asignatura'),
-          F('docente', 'Docente'), F('sede', 'Sede'), F('titulo', 'Título del documento', 'text', { wide: 1 }), F('caso', 'Caso / solución', 'text', { wide: 1 }),
+          F('docente', 'Docente'), F('institucion', 'Institución'), F('sede', 'Sede'), F('titulo', 'Título del documento', 'text', { wide: 1 }), F('caso', 'Caso / solución', 'text', { wide: 1 }),
           F('urlSistema', 'URL del sistema (Cloudflare Pages)'), F('urlRepo', 'URL del repositorio (GitHub)'), F('urlApp', 'URL de la aplicación del caso (AWS)')]
       },
       {
@@ -460,14 +460,29 @@ function checklist(s = S) {
 /* ==========================================================================
    Renderizado
    ========================================================================== */
+const ICON = {
+  panel: '<path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/>',
+  proyecto: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8z"/>',
+  planificacion: '<path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14zM7 11h5v5H7z"/>',
+  problematica: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2zm0-4h-2V7h2z"/>',
+  cloud: '<path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-6.65 4.04A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/>',
+  nist: '<path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z"/>',
+  implementacion: '<path d="M4 3h16a1 1 0 0 1 1 1v5H3V4a1 1 0 0 1 1-1zm-1 8h18v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm3-5h2v1H6zm0 8h2v1H6zM8 19h8v2H8z"/>',
+  evidencias: '<path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z"/>',
+  validacion: '<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+  documento: '<path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z"/>'
+};
 function renderNav() {
-  $('#nav').innerHTML = MODULES.map(m => `<a data-mod="${m.id}" class="${m.id === current ? 'active' : ''}">${esc(m.label)}</a>`).join('');
+  $('#nav').innerHTML = MODULES.map(m => `<a data-mod="${m.id}" class="${m.id === current ? 'active' : ''}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">${ICON[m.id] || ICON.proyecto}</svg><span>${esc(m.label)}</span></a>`).join('');
 }
 function renderSideFoot() {
   const p = S.proyecto;
   $('#brandTitle').textContent = p.nn ? `ti3062-${p.nn}` : 'Gestión del proyecto';
   $('#brandSub').textContent = p.estudiante || '';
   $('#origin').textContent = 'Datos: ' + (ORIGEN || '—');
+  const crumb = $('#crumb');
+  if (crumb) crumb.textContent = [p.asignatura, p.nn ? `N° de lista ${p.nn}` : ''].filter(Boolean).join(' · ') || 'Proyecto integrador';
 }
 function render() {
   const m = MODULES.find(x => x.id === current) || MODULES[0];
@@ -533,15 +548,15 @@ function bar(label, value, total, cls = '') {
 }
 function renderPanel() {
   const st = stats();
-  const kpi = (label, value, sub) => `<div class="kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+  const kpi = (label, value, sub, tone = 'red') => `<div class="kpi tone-${tone}"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
   return `
   <div class="kpis">
     ${kpi('Avance del proyecto', st.avance + '%', `${st.tareas['Completada']} de ${st.totalTareas} tareas completadas`)}
-    ${kpi('Controles implementados', `${st.ctrlImpl}/${st.totalControles}`, 'Controles NIST operativos')}
-    ${kpi('Pruebas aprobadas', `${st.pruebas['Aprobada']}/${st.totalPruebas}`, `${st.pruebas['Fallida']} fallidas · ${st.pruebas['Pendiente']} pendientes`)}
-    ${kpi('Riesgos residuales', st.totalRiesgos, `${st.riesgos['Alto']} altos · ${st.riesgos['Medio']} medios · ${st.riesgos['Bajo']} bajos`)}
-    ${kpi('Trazabilidad', st.trazabilidad + '%', 'Requerimientos con control NIST')}
-    ${kpi('Cobertura de pruebas', st.cobertura + '%', 'Requerimientos verificados por pruebas')}
+    ${kpi('Controles implementados', `${st.ctrlImpl}/${st.totalControles}`, 'Controles NIST operativos', 'green')}
+    ${kpi('Pruebas aprobadas', `${st.pruebas['Aprobada']}/${st.totalPruebas}`, `${st.pruebas['Fallida']} fallidas · ${st.pruebas['Pendiente']} pendientes`, 'blue')}
+    ${kpi('Riesgos residuales', st.totalRiesgos, `${st.riesgos['Alto']} altos · ${st.riesgos['Medio']} medios · ${st.riesgos['Bajo']} bajos`, 'amber')}
+    ${kpi('Trazabilidad', st.trazabilidad + '%', 'Requerimientos con control NIST', 'navy')}
+    ${kpi('Cobertura de pruebas', st.cobertura + '%', 'Requerimientos verificados por pruebas', 'navy')}
   </div>
   <div class="grid-2">
     <div class="card"><h2>Tareas por estado</h2>
@@ -591,8 +606,8 @@ function renderCapasCard() {
   return `<div class="card"><h2>Integración de controles por capas</h2><p class="hint">Agrupación automática según la capa de cada control.</p>
     <div class="grid-2">${OPT.capa.map(c => {
       const cs = S.controles.filter(x => x.capa === c);
-      return `<div><h3 style="margin:6px 0">${c} <span class="badge">${cs.length}</span></h3>
-        ${cs.map(x => `<div style="margin:4px 0"><b>${esc(x.codigo)}</b> ${esc(x.nombre)} ${badgeFor(x.estado)}<br><small style="color:#6b7785">${esc(short(x.punto, 140))}</small></div>`).join('') || '<div class="empty">Sin controles.</div>'}</div>`;
+      return `<div class="capa"><h3>${c} <span class="badge">${cs.length}</span></h3>
+        ${cs.map(x => `<div class="capa-item"><b>${esc(x.codigo)}</b> ${esc(x.nombre)} ${badgeFor(x.estado)}<small>${esc(short(x.punto, 140))}</small></div>`).join('') || '<div class="empty">Sin controles.</div>'}</div>`;
     }).join('')}</div></div>`;
 }
 
@@ -603,6 +618,7 @@ function renderDocumento() {
   return `
   <div class="card"><h2>Documento técnico</h2>
     <p class="hint">El PDF se construye en el momento a partir de los datos registrados en el sistema. Si modificas cualquier dato y vuelves a generarlo, el documento refleja el cambio.</p>
+    <p class="hint">Formato: Arial 11 pt con interlineado sencillo y evidencias como figuras numeradas dentro del texto. Si el navegador pide permiso para usar las fuentes del equipo, acéptalo para incrustar la Arial instalada; si no, se usa Liberation Sans, que tiene las mismas métricas. Nombre del archivo: <code>${esc(window.PDF_FILENAME ? window.PDF_FILENAME() : 'TI3062_U4_ES07_Informe.pdf')}</code>.</p>
     <button class="btn primary" data-act="pdf">Generar PDF</button></div>
   <div class="card"><h2>Datos del proyecto</h2>
     <p class="hint">Origen actual: <b>${esc(ORIGEN)}</b>. Exporta el JSON y súbelo al repositorio como <code>${DATA_URL}</code> para que el proyecto completo quede respaldado.</p>
@@ -751,7 +767,7 @@ $('#btnPdf').addEventListener('click', () => window.generarPDF());
 $('#btnExport').addEventListener('click', exportJSON);
 
 /* API para el generador de PDF */
-window.APP = { state: () => S, stats, gantt, checklist, refs, fmtDate, OPT, CRITERIOS };
+window.APP = { state: () => S, stats, gantt, checklist, refs, fmtDate, OPT, CRITERIOS, toast };
 
 /* ==========================================================================
    Inicio: datos del navegador o, si no hay, del repositorio
