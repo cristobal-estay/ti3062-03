@@ -78,3 +78,9 @@ app-caso/               Código de la aplicación desplegada en web-03 y formato
 - Las evidencias no incluyen llaves privadas, secretos MFA, códigos QR ni códigos de emergencia.
 - La IP pública de administración, los correos y la clave del usuario de base de datos aparecen ocultos en las capturas.
 - La aplicación del caso lee sus credenciales desde `/etc/app-03/db.ini` en web-03 (root:www-data, 640). Ese archivo no está en el repositorio; `app-caso/db.ini.ejemplo` solo muestra su formato.
+
+## Estado para la defensa
+
+- Documento técnico entregado: TI3062_U4_ES07_Informe_Estay_Pozo.pdf, generado por el sistema el 09-12-2026.
+- Infraestructura AWS (web-03 y bd-03) encendida para la demostración en vivo.
+- Antes de la defensa se actualiza la regla SSH de sg-web-03 con la IP de administración del lugar.
